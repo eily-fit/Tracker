@@ -25,6 +25,7 @@ const SYNC_TEXT = { ok: 'נשמר בענן', saving: 'שומר…', offline: 'א
 
 function render() {
   const app = $('#app');
+  document.documentElement.dataset.theme = S.theme === 'green' ? 'green' : '';
   if (!session.user) { app.innerHTML = loginScreen(); return; }
   if (session.welcome) { app.dataset.tab = 'welcome'; app.innerHTML = welcomeScreen(); return; }
   const tab = TABS.find(t => t[0] === session.tab) || TABS[0];

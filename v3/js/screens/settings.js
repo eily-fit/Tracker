@@ -78,8 +78,10 @@ function progressFolder() {
 
 function accountFolder() {
   const u = session.user;
-  return sub('השם שלי')
-    + `<div class="lbl">מופיע בכותרת של מסך הבית.</div>` + textInput('stName', S.name, 'איך קוראים לך?')
+  return sub('מראה')
+    + chipsRow('צבעי האפליקציה', 'אפשר להחליף מתי שרוצים', [['', 'סגול־ורוד'], ['green', 'ירוק־שחור, כמו פעם']].map(([k, t]) => chip((S.theme || '') === k, 'stTheme', k, t)).join(''))
+    + sub('השם שלי')
+    + `<div class="lbl">מופיע למעלה במסך הבית: ״המעקב של…״</div>` + textInput('stName', S.name, 'איך קוראים לך?')
     + sub('התחלה מחדש')
     + `<div class="lbl">השאלון מחשב מחדש קלוריות וחלבון. הנתונים שלך לא נמחקים.</div>`
     + `<div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-a="stWelcome" style="min-height:44px">השאלון</button><button type="button" class="btn" data-a="stTour" style="min-height:44px">הסיור באפליקציה</button></div>`
@@ -157,7 +159,7 @@ export const settingsScreen = () => {
   ${folder('food', 'אוכל ויעדים', 'קלוריות, חלבון, שעות ארוחות ויום חדש', foodFolder())}
   ${folder('train', 'אימונים', 'סוגים, תוכנית שבועית, מנוחה וצליל', trainFolder())}
   ${folder('prog', 'התקדמות', 'יום הצ׳ק־אין השבועי', progressFolder())}
-  ${folder('acc', 'חשבון', 'שם, מייל והתנתקות', accountFolder())}
+  ${folder('acc', 'חשבון ומראה', 'צבעים, שם, שאלון, מייל והתנתקות', accountFolder())}
   ${folder('more', 'בקשות, גיבוי ומה שנמחק', 'בקשה למנהל, הורדת נתונים, החזרת אוכל', moreFolder())}
   ${isAdmin() ? folder('adm', 'ניהול', 'רק אתה רואה את זה', adminFolder(), 1) : ''}
   <div class="lbl" style="text-align:center" dir="ltr">FitPro ${esc(VERSION)}</div>`;
@@ -276,6 +278,7 @@ addActions({
   stSound: v => { update({ sound: v }); wakeSound(); playEndSound(); render(); },
   stSoundTest: () => { wakeSound(); playEndSound(); },
   stSets: v => { update({ defSets: clamp((S.defSets || 3) + +v, 1, 8) }); render(); },
+  stTheme: v => { update({ theme: v }); render(); },
   stWelcome: () => openWelcome(),
   stTour: () => startTour(),
   stCiDay: v => { update({ ciDay: +v }); render(); },

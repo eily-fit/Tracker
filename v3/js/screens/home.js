@@ -9,11 +9,11 @@ import { openCheckin } from './progress.js';
 import { openFoodMenu } from './foodmenu.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-const LOOK = { 'בוקר': ['sun', '#f5b14a'], 'צהריים': ['bowl', '#9d8cff'], 'ערב': ['moon', '#5fd0ff'], 'ביניים': ['cup', '#ff7ab6'] };
+const LOOK = { 'בוקר': ['sun', '#f5b14a'], 'צהריים': ['bowl', 'var(--vi)'], 'ערב': ['moon', '#5fd0ff'], 'ביניים': ['cup', 'var(--pk)'] };
 const C = 2 * Math.PI * 50;
 
-const ring = (eat, goal) => `<div class="ring" style="width:100px;height:100px"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c5cff"/><stop offset="1" stop-color="#ff7ab6"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="#262133" stroke-width="12"/>${eat > 0 ? `<circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * Math.min(eat / goal, 1)).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg><div class="in"><b class="nums" style="font-size:22px">${fmt(Math.abs(goal - eat))}</b><span>${eat > goal ? 'עברת' : 'נשארו'}</span></div></div>`;
-const mini = (v, g, color) => `<div class="ring" style="width:54px;height:54px;margin:0 auto 3px"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#262133" stroke-width="13"/>${v > 0 ? `<circle cx="60" cy="60" r="50" fill="none" stroke="${color}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(C * Math.min(v / g, 1)).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg><div class="in"><b class="nums" style="font-size:13px">${v}</b></div></div>`;
+const ring = (eat, goal) => `<div class="ring" style="width:100px;height:100px"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--vi2)"/><stop offset="1" style="stop-color:var(--pk)"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="#262133" stroke-width="12"/>${eat > 0 ? `<circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * Math.min(eat / goal, 1)).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg><div class="in"><b class="nums" style="font-size:22px">${fmt(Math.abs(goal - eat))}</b><span>${eat > goal ? 'עברת' : 'נשארו'}</span></div></div>`;
+const mini = (v, g, color) => `<div class="ring" style="width:54px;height:54px;margin:0 auto 3px"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#262133" stroke-width="13"/>${v > 0 ? `<circle cx="60" cy="60" r="50" fill="none" style="stroke:${color}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(C * Math.min(v / g, 1)).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg><div class="in"><b class="nums" style="font-size:13px">${v}</b></div></div>`;
 
 /* carbs and fat targets follow the calories: protein as set, fat 25% of calories, carbs the rest */
 const targets = () => {
@@ -81,10 +81,10 @@ function dayScreen() {
   const eat = all.reduce((a, x) => a + kcalOf(x), 0);
   const mac = k => Math.round(all.reduce((a, x) => a + macroOf(x, k), 0));
   const T = targets(), isToday = day.iso === todayIso();
-  return `${header(dayTitle(day.iso), isToday ? (S.name ? 'בוקר טוב, ' + esc(S.name) : 'בוקר טוב') : 'היומן של היום הזה', isToday ? '' : `<button type="button" class="chip" data-a="weekDay" data-v="${todayIso()}">להיום</button>`)}
+  return `${header(dayTitle(day.iso), S.name ? 'המעקב של ' + esc(S.name) : 'המעקב שלי', isToday ? '' : `<button type="button" class="chip" data-a="weekDay" data-v="${todayIso()}">להיום</button>`)}
   ${weekStrip()}
-  <div class="hero"><div style="display:flex;align-items:center;gap:14px">${ring(eat, S.goal)}<div><div class="lbl" style="color:#c9c1e6">${isToday ? 'אכלת היום' : 'אכלת'}</div><div class="nums" style="font-size:28px;font-weight:800;line-height:1.1">${fmt(eat)}</div><div class="lbl" style="color:#c9c1e6">מתוך ${N(fmt(S.goal))}</div></div></div>
-  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px;color:#c9c1e6">${[['חלבון', mac('p'), T.p, '#9d8cff'], ['פחמימות', mac('c'), T.c, '#ff7ab6'], ['שומן', mac('f'), T.f, '#5fd0ff']].map(m => `<div>${mini(m[1], m[2], m[3])}${m[0]}</div>`).join('')}</div>
+  <div class="hero"><div style="display:flex;align-items:center;gap:14px">${ring(eat, S.goal)}<div><div class="lbl" style="color:var(--mute)">${isToday ? 'אכלת היום' : 'אכלת'}</div><div class="nums" style="font-size:28px;font-weight:800;line-height:1.1">${fmt(eat)}</div><div class="lbl" style="color:var(--mute)">מתוך ${N(fmt(S.goal))}</div></div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px;color:var(--mute)">${[['חלבון', mac('p'), T.p, 'var(--vi)'], ['פחמימות', mac('c'), T.c, 'var(--pk)'], ['שומן', mac('f'), T.f, '#5fd0ff']].map(m => `<div>${mini(m[1], m[2], m[3])}${m[0]}</div>`).join('')}</div>
   <div class="ask" style="margin-top:14px"><button type="button" class="ask-t" data-a="openAdd">מה אכלת?</button>${serverOn() ? `<button type="button" class="sm" data-a="homeMic" aria-label="הקלט מה אכלת">${ic('mic')}</button>` : `<button type="button" class="sm" data-a="openAdd" aria-label="הוסף">${ic('plus')}</button>`}</div></div>
   ${isToday && checkinDue() ? `<button type="button" class="card ci-due" data-a="homeCheckin">${ic('ruler')}<span><b>היום צ׳ק־אין שבועי</b><small>משקל, היקפים ותמונות. שתי דקות.</small></span>${ic('back')}</button>` : ''}
   ${MEALS.map(m => mealRow(m, day.meals[m])).join('')}`;
@@ -109,7 +109,7 @@ function mealLines(m, items) {
 function mealRow(m, items) {
   const [icon, color] = LOOK[m], k = items.reduce((a, x) => a + kcalOf(x), 0), open = session.open === m;
   return `<div class="mealr" style="flex-direction:column;align-items:stretch">
-    <div style="display:flex;align-items:center;gap:10px"><button type="button" class="mh2" data-a="openMeal" data-v="${m}" aria-expanded="${open}"><span class="dot" style="background:${color}22;color:${color}">${ic(icon)}</span><b>${m}</b>${items.length ? `<em class="nums">${fmt(k)}</em>` : ''}</button><button type="button" class="pl2" data-a="openAdd" data-v="${m}" aria-label="הוסף ל${m}">${ic('plus')}</button></div>
+    <div style="display:flex;align-items:center;gap:10px"><button type="button" class="mh2" data-a="openMeal" data-v="${m}" aria-expanded="${open}"><span class="dot" style="background:color-mix(in srgb, ${color} 14%, transparent);color:${color}">${ic(icon)}</span><b>${m}</b>${items.length ? `<em class="nums">${fmt(k)}</em>` : ''}</button><button type="button" class="pl2" data-a="openAdd" data-v="${m}" aria-label="הוסף ל${m}">${ic('plus')}</button></div>
     ${open && items.length ? `<div class="items2">${mealLines(m, items)}</div>` : ''}
   </div>`;
 }
