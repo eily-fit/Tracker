@@ -22,6 +22,8 @@ export const onUser = cb => A.onAuthStateChanged(auth, u => cb(u ? {
 
 export const login = (email, pass) => A.signInWithEmailAndPassword(auth, email.trim(), pass);
 export const logout = () => A.signOut(auth);
+/* the sign-in token the FitPro 3 server checks on every call */
+export const idToken = () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error('צריך להיות מחובר'));
 export const signup = (email, pass) => A.createUserWithEmailAndPassword(auth, email.trim(), pass);
 export const resetPassword = email => A.sendPasswordResetEmail(auth, email.trim());
 

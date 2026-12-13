@@ -42,6 +42,7 @@ export const nameOf = id => (DB.basicOf.get(id) || {}).name || (DB.byId.get(id) 
 /* units shown for a food: grams (or ml for drinks) first, then its real units with their weight */
 export function unitsOf(id) {
   const f = DB.byId.get(id);
+  if (!f) return [['גרם', 1]];          // a food estimated by AI: grams only
   return [[f.drink ? 'מ״ל' : 'גרם', 1], ...f.units];
 }
 export const isWeight = u => u === 'גרם' || u === 'מ״ל';
@@ -130,6 +131,9 @@ export const labelOf = it => isWeight(it.u)
   ? `${fmtQ(it.q)} ${it.u}`
   : `${it.q === 0.5 ? 'חצי' : fmtQ(it.q)} ${isolate(it.u)} · ${Math.round(gramsOf(it))} ${DB.byId.get(it.id)?.drink ? 'מ״ל' : 'ג׳'}`;
 const fmtQ = q => Number.isInteger(q) ? String(q) : String(+q.toFixed(1));
+
+/* a food the AI estimated: its own name and values per 100 grams, in grams */
+export const aiItem = x => ({ id: 'ai', ai: true, n: x.n, u: 'גרם', gu: 1, q: Math.max(1, Math.round(x.g)), per: x.per.slice(0, 4), why: x.why || '' });
 
 /* ---------- free text: "200 גרם פרגית, שתי פרוסות לחם וכוס חלב" ---------- */
 const NUMW = { 'חצי': .5, 'אחד': 1, 'אחת': 1, 'שני': 2, 'שתי': 2, 'שתיים': 2, 'שניים': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5, 'שש': 6, 'שישה': 6 };

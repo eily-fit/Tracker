@@ -4,6 +4,7 @@
 import { S, session, update, flush, MEALS, todayIso, dayChanged } from '../state.js';
 import { logout, loadAllDays, loadMembers, loadRequests, deleteRequest, sendRequest, isPermissionError } from '../cloud.js';
 import { VERSION } from '../config.js';
+import { serverOn, call } from '../server.js';
 import { header, ic, esc, N, stepper, fmt, addActions, toast } from '../ui.js';
 import { kindsOn, KINDS, newId } from '../gym/model.js';
 import { playEndSound, wakeSound } from '../gym/rest.js';
@@ -103,7 +104,7 @@ function adminFolder() {
     : A.state === 'denied' ? `<div class="soon">כדי לראות משתמשים ובקשות, צריך להוסיף ב־Firebase את הכלל של הניהול. כתבתי לך בצ׳אט מה להדביק.</div>`
     : A.state === 'error' ? `<div class="lbl">לא הצלחתי לטעון. בדוק חיבור.</div><button type="button" class="chip" data-a="stAdminReload">נסה שוב</button>`
     : membersHTML() + sub(`בקשות משתמשים ${A.reqs.length ? N(A.reqs.length) : ''}`) + requestsHTML();
-  return `<button type="button" class="btn v" data-a="stInvite" style="min-height:46px">${ic('user')} שלח את האפליקציה למשתמש</button>`
+  return serverHTML() + `<button type="button" class="btn v" data-a="stInvite" style="min-height:46px">${ic('user')} שלח את האפליקציה למשתמש</button>`
     + sub('משתמשים') + lists;
 }
 
@@ -123,8 +124,24 @@ function requestsHTML() {
   if (!A.reqs.length) return '<div class="lbl">אין בקשות פתוחות.</div>';
   return [...A.reqs].sort((a, b) => b.at - a.at).map(r => `<div class="it" style="align-items:flex-start"><div class="tx"><b style="font-weight:500">${esc(r.t)}</b><small>${esc(r.who)} · ${esc(r.kind)} · ${ago(new Date(r.at).toISOString())}</small></div><button type="button" class="chip on" data-a="stReqDone" data-v="${esc(r.id)}">טופל</button></div>`).join('');
 }
+/* the FitPro 3 server: connected? AI key in place? */
+function serverHTML() {
+  if (!serverOn()) return `<div class="soon" style="margin-bottom:10px">השרת (AI, הקלטה, תמונה) עוד לא מחובר.</div>`;
+  const p = A.ping;
+  const line = !p ? 'בודק…' : p.error ? `לא מחובר: ${esc(p.error)}` : !p.hasKey ? 'מחובר, אבל חסר מפתח AI בשרת' : `מחובר · נשארו לך ${N(p.left)} בקשות AI היום`;
+  const good = p && !p.error && p.hasKey;
+  return `<div class="it" style="margin-bottom:6px"><div class="tx"><b>שרת</b><small style="color:${good ? '#6ee7a8' : p ? '#ffb4a8' : 'var(--mute)'}">${line}</small></div><button type="button" class="chip" data-a="stPing">בדוק</button></div>`;
+}
+async function pingServer(show = true) {
+  A.ping = null;
+  if (show && session.tab === 'settings') render();
+  try { A.ping = await call('ping', {}, 30000); } catch (e) { A.ping = { error: e.message }; }
+  if (session.tab === 'settings') render();
+}
+
 async function loadAdmin() {
   A.state = 'loading';
+  if (serverOn()) pingServer(false);
   try { [A.members, A.reqs] = await Promise.all([loadMembers(), loadRequests()]); A.state = 'ok'; }
   catch (e) { A.state = isPermissionError(e) ? 'denied' : 'error'; }
   if (session.tab === 'settings') render();
@@ -287,5 +304,6 @@ addActions({
     try { await deleteRequest(v); } catch (_) { return toast('לא הצלחתי. בדוק חיבור'); }
     A.reqs = A.reqs.filter(r => r.id !== v); render(); toast('סומן כטופל');
   },
-  stAdminReload: () => loadAdmin()
+  stAdminReload: () => loadAdmin(),
+  stPing: () => pingServer()
 });

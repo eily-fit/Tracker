@@ -263,3 +263,12 @@ details.howto summary{cursor:pointer}
 .ci-due>.i:first-child{color:var(--vi)}.ci-due>.i:last-child{transform:rotate(180deg);color:var(--mute);width:18px}
 
 #app .ib.vid{width:46px;height:46px;border-radius:14px;color:#7ee2b0;background:#7ee2b01a;border:1px solid #7ee2b055}#app .ib.vid .i{width:22px;height:22px}
+/* AI tools in "what did you eat" */
+.ai-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ai-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;border-radius:14px;border:1px solid #3a3350;background:var(--card2);color:inherit;font:600 13px Heebo,sans-serif;cursor:pointer}
+.ai-t .i{width:22px;height:22px;color:var(--vi)}
+.ai-t.rec{border-color:#ff6b6b;background:#3a1517}.ai-t.rec .i{color:#ff8a80}
+.ai-busy{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:14px;background:var(--card2);color:var(--mute);font-weight:600}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #9d8cff44;border-top-color:var(--vi);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-tag{font-size:10.5px;font-weight:800;color:#0b0b12;background:linear-gradient(90deg,#9d8cff,#f472b6);border-radius:6px;padding:1px 5px;vertical-align:middle}

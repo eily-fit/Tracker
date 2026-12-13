@@ -2,7 +2,8 @@
    type → (split into items) → items → edit one item → (change kind) → save to a meal.
    The same sheet edits an item that is already saved (opened from the home screen). */
 import { S, session, MEALS, update, dayChanged } from '../state.js';
-import { search, parse, makeItem, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate } from '../food.js';
+import { serverOn, call, toBase64, shrinkPhoto } from '../server.js';
+import { aiItem, search, parse, makeItem, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate } from '../food.js';
 import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 
 let add = null;   // { step, text, items, meal, ed, editing: {meal, idx} | null }
@@ -26,7 +27,7 @@ export function openEdit(meal, idx) {
   session.render();
 }
 
-const close = () => { add = null; session.sheet = null; session.render(); };
+const close = () => { stopRec(); add = null; session.sheet = null; session.render(); };
 const rerender = () => session.render();
 const totalK = items => items.reduce((a, x) => a + (x.unknown ? 0 : kcalOf(x)), 0);
 
@@ -47,10 +48,23 @@ function typeStep(a) {
     title: 'מה אכלת?',
     body: `${mealChips(a)}
     <div class="inp" style="align-items:flex-start"><textarea id="addq" rows="2" placeholder="למשל: 200 גרם פרגית, שתי פרוסות לחם וכוס חלב" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;resize:none;min-height:52px">${esc(a.text)}</textarea></div>
+    ${toolsRow(a)}
     <div id="sug" class="sug">${sugHTML(a.text)}</div>
     ${recent.length ? `<div class="lbl">אכלת לאחרונה</div><div class="chips">${recent.map((r, j) => `<button type="button" class="chip" data-a="adRecent" data-v="${j}">${esc(makeItem(r.id, r.u, r.q).n)}</button>`).join('')}</div>` : ''}`,
     foot: `<div style="display:grid;grid-template-columns:${a.items.length ? '1fr 2fr' : '1fr'};gap:8px">${a.items.length ? `<button type="button" class="btn" data-a="adToItems">חזרה (${N(a.items.length)})</button>` : ''}<button type="button" class="btn v" data-a="adParse">המשך</button></div>`
   };
+}
+
+/* speak, photograph, or let the AI estimate what was typed. Shown only when the server is connected. */
+function toolsRow(a) {
+  if (!serverOn()) return '';
+  if (a.busy) return `<div class="ai-busy"><span class="spin"></span>${esc(a.busy)}</div>`;
+  const rec = a.rec === 'on';
+  return `<div class="ai-tools">
+    <button type="button" class="ai-t${rec ? ' rec' : ''}" data-a="adMic">${ic(rec ? 'check' : 'mic')}<span>${rec ? 'סיימתי' : 'הקלט'}</span></button>
+    <label class="ai-t">${ic('cam')}<span>צלם ארוחה</span><input id="adPhoto" type="file" accept="image/*" hidden></label>
+    <button type="button" class="ai-t" data-a="adAi">${ic('star')}<span>הערכת AI</span></button>
+  </div>${rec ? '<div class="lbl" style="text-align:center;color:#ff8a80">מקליט… תגיד מה אכלת, ואז ״סיימתי״</div>' : ''}`;
 }
 
 /* suggestions for what is being typed now (the part after the last comma) */
@@ -68,8 +82,9 @@ function itemsStep(a) {
     back: ['adMore'],
     title: `${a.meal} · ${N(fmt(totalK(a.items)))} קל׳`,
     body: `${mealChips(a)}<div class="card" style="background:var(--card2);padding:4px 14px">${a.items.map((x, j) => x.unknown
-      ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button><button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
-      : `<button type="button" class="it" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:right" data-a="adEdit" data-v="${j}"><div class="tx"><b>${esc(x.n)}</b><small>${esc(labelOf(x))}</small></div><em class="nums">${fmt(kcalOf(x))}</em></button>`).join('')}</div>
+      ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button>${serverOn() ? `<button type="button" class="chip" data-a="adAiOne" data-v="${j}">${ic('star')}AI</button>` : ''}<button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
+      : `<button type="button" class="it" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:right" data-a="adEdit" data-v="${j}"><div class="tx"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : ''}</b><small>${esc(labelOf(x))}</small></div><em class="nums">${fmt(kcalOf(x))}</em></button>`).join('')}</div>
+    ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. לחץ על פריט כדי לתקן כמות.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
     <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>`,
     foot: `<button type="button" class="btn v" data-a="adSave">שמור ל${a.meal}</button>`
   };
@@ -82,6 +97,7 @@ function editStep(a) {
     back: a.editing ? null : ['adToItems'],
     title: esc(x.n),
     body: `${kinds.length > 1 ? `<div class="card" style="background:var(--card2);display:flex;align-items:center;gap:10px"><div style="flex:1"><div class="lbl">סוג</div><b>${esc(x.n)}</b></div><button type="button" class="chip" data-a="adKinds">${ic('swap')}החלף סוג</button></div>` : ''}
+    ${x.ai && x.why ? `<div class="lbl">${ic('star')} הערכת AI: ${esc(x.why)}</div>` : ''}
     <div class="lbl">כמה?</div>
     <div class="stp" style="justify-content:center"><button type="button" data-a="adQty" data-v="${w ? -10 : -0.5}" aria-label="פחות">−</button><input id="adq" type="number" inputmode="decimal" value="${x.q}" aria-label="כמות" style="width:84px;text-align:center;background:none;border:0;color:inherit;font:700 20px Heebo,sans-serif"><button type="button" data-a="adQty" data-v="${w ? 10 : 0.5}" aria-label="יותר">+</button></div>
     <div class="chips">${units.map(([u, g]) => `<button type="button" class="chip${x.u === u ? ' on' : ''}" data-a="adUnit" data-v="${esc(u)}">${esc(isWeight(u) ? u : `${isolate(u)} · ${g} ${drink ? 'מ״ל' : 'ג׳'}`)}</button>`).join('')}</div>
@@ -131,7 +147,7 @@ function saveToMeal() {
   if (!items.length) { toast('אין מה לשמור'); return; }
   const meal = session.day.meals[a.meal];
   meal.unshift(...items);                                  // newest on top
-  const recent = [...items.map(x => ({ id: x.id, u: x.u, q: x.q })), ...(S.recent || [])]
+  const recent = [...items.filter(x => !x.ai).map(x => ({ id: x.id, u: x.u, q: x.q })), ...(S.recent || [])]
     .filter((r, i, arr) => arr.findIndex(y => y.id === r.id) === i).slice(0, 12);
   update({ recent });
   dayChanged();
@@ -141,7 +157,65 @@ function saveToMeal() {
   toast(`נשמר ל${a.meal} · ${fmt(k)} קל׳`);
 }
 
+/* ---------- AI: text, photo, voice ---------- */
+async function busy(label, job) {
+  add.busy = label; rerender();
+  try { await job(); }
+  catch (e) { toast(e.message || 'משהו השתבש'); }
+  finally { if (add) { add.busy = ''; rerender(); } }
+}
+function takeAI(res) {
+  add.items.push(...res.items.map(aiItem));
+  add.aiNote = res.note || '';
+  add.text = ''; add.step = 'items';
+}
+const aiText = text => busy('ה־AI מעריך…', async () => takeAI(await call('food', { text })));
+
+let rec = null;   // { mr, chunks, timer }
+async function startRec() {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (_) { return toast('צריך לאשר גישה למיקרופון'); }
+  const type = ['audio/mp4', 'audio/webm', 'audio/ogg'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  const mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  rec = { mr, chunks: [], timer: setTimeout(() => stopRec(), 30000) };
+  mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+  mr.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(rec.chunks, { type: mr.mimeType || type || 'audio/mp4' });
+    rec = null;
+    if (!add) return;
+    add.rec = '';
+    if (blob.size < 1500) { rerender(); return toast('ההקלטה קצרה מדי'); }
+    await busy('מתמלל…', async () => {
+      const { text } = await call('voice', { audio: await toBase64(blob), mime: blob.type });
+      add.text = (add.text ? add.text.trim() + ', ' : '') + text;
+    });
+    setTimeout(() => $('#addq')?.focus(), 60);
+  };
+  mr.start();
+  add.rec = 'on'; rerender();
+}
+function stopRec() { if (rec) { clearTimeout(rec.timer); rec.mr.stop(); } }
+
+document.addEventListener('change', async e => {
+  if (!add || e.target.id !== 'adPhoto' || !e.target.files[0]) return;
+  const file = e.target.files[0];
+  await busy('ה־AI מסתכל על התמונה…', async () => takeAI(await call('photo', { image: await shrinkPhoto(file), note: (add.text || '').trim() }, 90000)));
+});
+
 addActions({
+  adMic: () => { if (add.busy) return; add.rec === 'on' ? stopRec() : startRec(); },
+  adAi: () => {
+    const text = (add.text || '').trim();
+    if (text.length < 2) return toast('כתוב קודם מה אכלת, ואז הערכת AI');
+    aiText(text);
+  },
+  adAiOne: v => {
+    const x = add.items[+v];
+    add.items.splice(+v, 1);
+    busy('ה־AI מעריך…', async () => takeAI(await call('food', { text: x.text })));
+  },
   adMeal: v => { add.meal = v; rerender(); },
   adParse: () => {
     const text = (add.text || '').trim();
