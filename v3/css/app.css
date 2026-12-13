@@ -258,4 +258,4 @@ details.howto summary{cursor:pointer}
 .fig-phase{text-align:center;color:#D7F36B;font-weight:700;min-height:22px;margin-top:-4px}
 .fig-cues{margin:0;padding-inline-start:20px;line-height:1.8;font-size:15px}.fig-cues li::marker{color:#6EE787}
 .fig-note{font-size:14px;line-height:1.6;border-radius:12px;padding:9px 12px;background:#12301C;color:#B6F1C4}.fig-note.bad{background:#3A1517;color:#FFC9C4}
-.howto{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;border:1px solid #2f5d4f;background:#12241f;color:#9ff0c7;border-radius:12px;min-height:42px;padding:0 12px;font-weight:700}
+.howto{display:inline-flex;align-items:center;gap:5px;margin-top:6px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--mute);border-radius:99px;height:28px;padding:0 11px;font:inherit;font-size:13px;font-weight:600}.howto svg{width:13px;height:13px;color:#9ff0c7}
