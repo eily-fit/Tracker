@@ -5,13 +5,13 @@
    יומן: a card per week → its workouts → one workout (view, edit, delete); "בחר כמה" to delete or move several. */
 import { S, session, profileChanged, putWorkout, dropWorkout } from '../state.js';
 import { $, esc, N, ic, header, headerBack, addActions, toast } from '../ui.js';
-import { STYPES, KINDS, CARDIO, kindsOn, shown, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
+import { STYPES, KINDS, CARDIO, kindsOn, shown, volumeParts, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
 import { stopRest } from '../gym/rest.js';
 import { G, activeView, startWorkout, editWorkout, openPicker, whenPicked, pickExercise } from './workout-active.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const render = () => session.render();
-Object.assign(G, { view: G.view || 'home', tab: G.tab || null, start: G.start || { type: null, place: 'gym', eq: ['מכונה'] }, folder: '', week: null, select: null, cardio: CARDIO[0] });
+Object.assign(G, { view: G.view || 'home', tab: G.tab || null, start: G.start || { type: null, place: 'gym', eq: 'משקולות חופשיות' }, folder: '', week: null, select: null, cardio: CARDIO[0] });
 
 export function workoutScreen() {
   if (G.view === 'active' && S.active) return activeView();
@@ -60,11 +60,11 @@ function startCard() {
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:12px"><button type="button" class="btn v" data-a="gView" data-v="active">חזור לאימון</button><button type="button" class="btn" data-a="gCancel">${S.active.id ? 'בטל עריכה' : 'בטל אימון'}</button></div></div>
     <div class="lbl" style="text-align:center">כדי להתחיל אימון חדש, קודם מסיימים או מבטלים את זה.</div>`;
   const st = G.start, type = st.type || nextType();
-  const eqOpts = st.place === 'home' ? [['משקולות חופשיות', 'dumb', 'משקולות'], ['משקל גוף', 'body', 'בלי ציוד']] : [['משקולות חופשיות', 'dumb', 'משקולות חופשיות'], ['מכונה', 'machine', 'מכונות ומתקנים']];
+  const eqOpts = [['משקולות חופשיות', 'dumb', 'משקולות חופשיות'], ['מכונה', 'machine', 'מכונות']];
   return `<div class="card"><div class="t" style="font-size:20px">התחל אימון</div><div class="lbl">בוחרים סוג, מקום וציוד, ובוחרים תרגילים תוך כדי. אימון קבוע מתחילים מתוך "שלי".</div>
   <div class="lbl" style="margin-top:12px">סוג האימון</div><div class="tiles5">${STYPES.map(([t, i, sub]) => `<button type="button" class="tl5${type === t ? ' on' : ''}" data-a="gType" data-v="${t}">${ic(i)}<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>
   <div class="lbl" style="margin-top:12px">מקום</div><div class="tiles2">${[['gym', 'gym', 'חדר כושר'], ['home', 'home', 'בית']].map(([k, i, t]) => `<button type="button" class="tl2b${st.place === k ? ' on' : ''}" data-a="gPlace" data-v="${k}">${ic(i)}<b>${t}</b></button>`).join('')}</div>
-  <div class="lbl" style="margin-top:12px">ציוד</div><div class="tiles2">${eqOpts.map(([k, i, t]) => `<button type="button" class="tl2b${st.eq.includes(k) ? ' on' : ''}" data-a="gEquip" data-v="${k}">${ic(i)}<b>${t}</b></button>`).join('')}</div>
+  <div class="lbl" style="margin-top:12px">ציוד</div><div class="tiles2">${eqOpts.map(([k, i, t]) => `<button type="button" class="tl2b${st.eq === k ? ' on' : ''}" data-a="gEquip" data-v="${k}">${ic(i)}<b>${t}</b></button>`).join('')}</div>
   <label class="fl" style="margin-top:12px"><span class="lbl">תאריך האימון</span><input id="wDate" type="date" value="${isoToday()}" max="${isoToday()}"></label>
   <label class="fl" style="margin-top:10px"><span class="lbl">שם נוסף (לא חובה)</span><input id="wSuffix" placeholder="לדוגמה: רגליים או ידיים"></label>
   <button class="btn lime" type="button" data-a="gStart" style="margin-top:14px">התחל אימון</button></div>`;
@@ -132,8 +132,8 @@ function workoutView(id) {
   if (w.kind !== 'strength') return `<div class="hd">${back}<div style="flex:1"><small>${N(short(w.date))}</small><strong>${kindName(w.kind)}</strong></div></div>
     <div class="card"><b>${esc(summaryOf(w))}</b></div>
     <button class="btn" type="button" data-a="wDelete" data-v="${w.id}" style="min-height:44px">${ic('trash')} מחק</button>`;
-  return `<div class="hd">${back}<div style="flex:1"><small>${N(short(w.date))}</small><strong>${esc(w.name)}</strong></div></div>
-  ${w.items.map(it => `<div class="card"><div class="t">${esc(it.ex)}<span class="lbl">${esc(exInfo(it.ex).g)}</span></div>${it.sets.map((x, j) => `<div class="it"><div class="tx"><b class="nums">${esc(setText(x))}</b><small>סט ${j + 1}${x.rir !== '' && x.rir != null ? ` · RIR ${N(x.rir)}` : ''}${x.side && !/^שתי/.test(x.side) ? ' · ' + esc(x.side) : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div></div>`).join('')}${it.note ? `<div class="lbl">${esc(it.note)}</div>` : ''}</div>`).join('')}
+  return `<div class="hd">${back}<div style="flex:1"><small>${N(short(w.date))}${w.volume ? ' · ' + N(volumeParts(w.volume)[0]) + ' ' + volumeParts(w.volume)[1] : ''}${w.minutes ? ' · ' + N(w.minutes) + ' דקות' : ''}</small><strong>${esc(w.name)}</strong></div></div>
+  ${w.items.map(it => `<div class="card"><div class="t">${esc(it.ex)}<span class="lbl">${esc(exInfo(it.ex).g)}</span></div>${it.sets.map((x, j) => `<div class="it"><div class="tx"><b class="nums">${esc(setText(x))}</b><small>סט ${j + 1}${x.side && !/^שתי/.test(x.side) ? ' · ' + esc(x.side) : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div></div>`).join('')}${it.note ? `<div class="lbl">${esc(it.note)}</div>` : ''}</div>`).join('')}
   <button class="btn" type="button" data-a="wEdit" data-v="${w.id}" style="min-height:44px">עריכת האימון</button>
   <button class="btn" type="button" data-a="wDelete" data-v="${w.id}" style="min-height:44px">${ic('trash')} מחק את האימון</button>`;
 }
@@ -172,12 +172,12 @@ addActions({
   gTab: v => { G.tab = v; G.view = 'home'; render(); },
   gView: v => { G.view = v; render(); $('#scr').scrollTop = 0; },
   gType: v => { G.start.type = v; render(); },
-  gPlace: v => { G.start.place = v; G.start.eq = v === 'home' ? ['משקולות חופשיות'] : ['מכונה']; render(); },
-  gEquip: v => { const a = G.start.eq, i = a.indexOf(v); if (i < 0) a.push(v); else if (a.length > 1) a.splice(i, 1); render(); },
+  gPlace: v => { G.start.place = v; if (v === 'home') G.start.eq = 'משקולות חופשיות'; render(); },
+  gEquip: v => { G.start.eq = v; render(); },
   gStart: () => {
     const type = G.start.type || nextType(), suffix = ($('#wSuffix')?.value || '').trim(), date = $('#wDate')?.value || isoToday();
     const T = STYPES.find(x => x[0] === type), eq = G.start.eq;
-    startWorkout(type + (suffix ? ' · ' + suffix : ''), date, null, T ? T[3] : 'חזה', eq.length === 1 ? eq[0] : 'all', type);
+    startWorkout(type + (suffix ? ' · ' + suffix : ''), date, null, T ? T[3] : 'חזה', eq, type);
     render(); $('#scr').scrollTop = 0;
   },
   gFolder: v => { G.folder = v; render(); },
@@ -214,7 +214,7 @@ addActions({
   planStart: v => {
     if (S.active) { toast('יש כבר אימון פעיל'); G.view = 'active'; render(); return; }
     const p = S.plans[v], T = STYPES.find(t => t[0] === p.folder);
-    startWorkout(v, isoToday(), v, T ? T[3] : 'חזה', 'all', p.folder);
+    startWorkout(v, isoToday(), v, T ? T[3] : 'חזה', G.start.eq, p.folder);
     render(); $('#scr').scrollTop = 0;
   },
   jWeek: v => { G.week = G.week === v ? '' : v; render(); },

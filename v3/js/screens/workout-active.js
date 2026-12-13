@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, MUSCLES_OF, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime } from '../gym/model.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds } from '../gym/rest.js';
 
 export const G = session.gym = session.gym || {};
@@ -16,7 +16,7 @@ whenRestEnds(() => { if (session.sheet === restSheet) session.sheet = null; rend
 /* type: דחיפה / משיכה / רגליים … decides which muscles show first */
 export function startWorkout(name, date, plan, firstGroup, eq, type) {
   wakeSound();
-  S.active = { id: null, name, type: type || null, date: date || isoToday(), plan: plan || null, done: [], cur: newCurrent(firstGroup, eq), edit: null };
+  S.active = { id: null, name, type: type || null, date: date || isoToday(), startedAt: Date.now(), plan: plan || null, done: [], cur: newCurrent(firstGroup, eq), edit: null };
   const p = plan && S.plans[plan];
   if (p && p.items[0]) { const c = C(); c.ex = p.items[0]; c.g = exInfo(c.ex).g || c.g; fillFromLast(c); }
   profileChanged();
@@ -39,15 +39,22 @@ function finishWorkout() {
   if (c.ex && c.sets.some(s => +s.r > 0) && A.edit == null) saveExercise(true);
   const items = A.done.map(it => ({
     ex: it.ex, note: it.note || '',
-    sets: it.sets.filter(s => +s.r > 0).map(s => ({ w: s.w, r: s.r, rir: s.rir, side: s.side, note: s.note, subs: (s.subs || []).filter(x => +x.r > 0) }))
+    sets: it.sets.filter(s => +s.r > 0).map(s => ({ w: s.w, r: s.r, side: s.side, note: s.note, subs: (s.subs || []).filter(x => +x.r > 0) }))
   })).filter(it => it.sets.length);
-  const records = items.filter(it => { const b = bestOf(it.ex); const nb = it.sets.reduce((m, x) => score(x) > score(m) ? x : m, it.sets[0]); return b && score(nb) > score(b); }).map(it => it.ex);
+  /* records: the best set of an exercise beat the best set ever done before */
+  const records = [];
+  for (const it of items) {
+    const before = bestOf(it.ex), now = it.sets.reduce((m, x) => score(x) > score(m) ? x : m, it.sets[0]);
+    if (before && score(now) > score(before)) records.push({ ex: it.ex, before: setText(before), now: setText(now) });
+  }
+  const minutes = A.startedAt && !A.id ? Math.max(1, Math.round((Date.now() - A.startedAt) / 60000)) : null;
   const wasEdit = !!A.id;
   stopRest();
   S.active = null;
   profileChanged();
   if (!items.length) { G.view = 'home'; render(); toast('האימון בוטל, לא נרשם אף סט'); return; }
-  const w = { id: A.id || newId(), kind: 'strength', name: A.name, date: A.date, items };
+  const w = { id: A.id || newId(), kind: 'strength', name: A.name, date: A.date, items, volume: Math.round(volumeOf(items)) };
+  if (minutes) w.minutes = minutes;
   putWorkout(w);
   if (wasEdit) { G.view = 'workout:' + w.id; render(); toast('האימון עודכן'); return; }
   G.view = 'home';
@@ -62,6 +69,8 @@ function saveExercise(silent) {
   if (!c.ex) { toast('בחר תרגיל קודם'); return false; }
   if (!c.sets.some(s => +s.r > 0)) { toast('רשום חזרות לפחות בסט אחד'); return false; }
   const item = { ex: c.ex, note: c.note, sets: c.sets.map(s => ({ ...s, subs: [...s.subs] })) };
+  const before = bestOf(c.ex), now = item.sets.filter(s => +s.r > 0).reduce((m, x) => !m || score(x) > score(m) ? x : m, null);
+  const record = before && now && score(now) > score(before);
   if (A.edit != null) A.done[A.edit] = item; else A.done.push(item);
   A.edit = null;
   /* with a fixed workout, the next exercise not done yet comes up by itself */
@@ -70,7 +79,7 @@ function saveExercise(silent) {
   A.cur = newCurrent(next ? exInfo(next).g : c.g, c.eq);
   if (next) { A.cur.ex = next; fillFromLast(A.cur); }
   profileChanged();
-  if (!silent) { toast('התרגיל נשמר'); startRest(restFor(item.ex)); }
+  if (!silent) { toast(record ? `שיא חדש ב${item.ex}!` : 'התרגיל נשמר'); startRest(restFor(item.ex)); }
   return true;
 }
 
@@ -95,8 +104,8 @@ export function activeView() {
     <div class="lbl">תרגיל</div><div class="pickl"><button type="button" class="pickb" data-a="pickOpen" data-v="cur"><span>${c.ex ? esc(c.ex) : 'בחר תרגיל'}</span><span>▾</span></button><button type="button" class="ib" data-a="pickOpen" data-v="new" aria-label="תרגיל חדש">${ic('plus')}</button></div>
     ${info ? `<details style="margin-top:8px"><summary class="lbl" style="cursor:pointer">${esc(info.e)} · הסבר</summary><div class="lbl" style="margin-top:6px">${esc(info.i || 'אין עדיין הסבר.')}</div></details>` : ''}
     ${c.ex ? (last ? `<div class="last2"><div class="lbl">פעם קודמת, ${N(short(last.date))}</div>${last.sets.map((x, j) => `<div class="nums">${j + 1}: ${esc(setText(x))}</div>`).join('')}</div>` : '<div class="lbl" style="margin-top:8px">פעם ראשונה בתרגיל הזה</div>') : ''}
-    <div class="shead"><span>סט</span><span>משקל</span><span>חזרות</span><span>RIR</span><span></span></div>
-    ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="חזרות" aria-label="חזרות"><input data-set="${j}|rir" inputmode="numeric" value="${esc(s.rir)}" placeholder="RIR" aria-label="RIR"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
+    <div class="shead"><span>סט</span><span>משקל</span><span>חזרות</span><span></span></div>
+    ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="חזרות" aria-label="חזרות"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
       <div class="chips" style="margin-top:6px">${sides.map(o => `<button type="button" class="chip sm4${(s.side || sides[0]) === o ? ' on' : ''}" data-a="wSide" data-v="${j}|${o}">${o}</button>`).join('')}<button type="button" class="chip sm4${s.open ? ' on' : ''}" data-a="wNoteOpen" data-v="${j}">הערה / תת־סט</button></div>
       ${s.open ? `<div class="subbox"><input data-set="${j}|note" value="${esc(s.note)}" placeholder="הערה לסט" class="subin"><div class="lbl">תת־סט: שינוי משקל בתוך הסט</div>${(s.subs.length ? s.subs : [{ w: '', r: '' }]).map((x, k) => `<div class="subg"><input data-sub="${j}|${k}|w" inputmode="decimal" value="${esc(x.w)}" placeholder="ק״ג" aria-label="משקל בתת־סט"><input data-sub="${j}|${k}|r" inputmode="numeric" value="${esc(x.r)}" placeholder="חזרות" aria-label="חזרות בתת־סט"></div>`).join('')}<button type="button" class="chip sm4" data-a="wAddSub" data-v="${j}">${ic('plus')} עוד תת־סט</button></div>` : ''}</div>`).join('')}
     <div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-a="wAddSet" style="min-height:44px">${ic('plus')} הוסף סט</button><button type="button" class="btn" data-a="wAddSame" style="min-height:44px">${ic('plus')} סט עם אותו משקל</button></div>
@@ -119,13 +128,13 @@ function musclePanel(A, c) {
     <div class="seg">${first.map(btn).join('')}${rest.length ? `<button type="button" data-a="wMoreMuscles" aria-expanded="${!!G.moreMuscles}">${G.moreMuscles ? 'פחות ▴' : 'עוד ▾'}</button>` : ''}</div>
     ${G.moreMuscles && rest.length ? `<div class="seg" style="margin-top:6px">${rest.map(btn).join('')}</div>` : ''}
     <div class="lbl" style="margin:10px 0 6px">ציוד</div>
-    <div class="seg">${EQUIP.map(([k, t]) => `<button type="button" class="${c.eq === k ? 'on' : ''}" data-a="wEquip" data-v="${k}">${k === 'מכונה' ? 'מכונות' : k === 'משקולות חופשיות' ? 'משקולות' : t}</button>`).join('')}</div>
+    <div class="seg">${EQUIP.map(([k, t]) => `<button type="button" class="${normEquip(c.eq) === k ? 'on' : ''}" data-a="wEquip" data-v="${k}">${t}</button>`).join('')}</div>
   </div>`;
 }
 
 /* ---------- picker (also used by the fixed-workout editor) ---------- */
 export function openPicker(forWhat, group, eq) {
-  G.pick = { for: forWhat, q: '', g: group || 'חזה', eq: eq || 'all' };
+  G.pick = { for: forWhat, q: '', g: group || 'חזה', eq: normEquip(eq) };
   session.sheet = pickerSheet;
   render();
   if (forWhat === 'new') setTimeout(() => $('#exNew')?.focus(), 60);
@@ -133,7 +142,7 @@ export function openPicker(forWhat, group, eq) {
 
 const pickList = () => {
   const { q, g, eq } = G.pick, t = q.trim();
-  const L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (eq === 'all' || x.e === eq));
+  const L = exList().filter(x => t ? x.n.includes(t) : x.g === g && fitsEquip(x, eq));
   return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
 };
 
@@ -143,7 +152,7 @@ function pickerSheet() {
     title: 'בחר תרגיל',
     body: `<div class="inp"><span>${ic('search')}</span><input id="pickQ" value="${esc(P.q)}" placeholder="חפש תרגיל" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"></div>
     <div class="chips">${GROUPS.map(g => `<button type="button" class="chip${P.g === g ? ' on' : ''}" data-a="pickGroup" data-v="${g}">${g}</button>`).join('')}</div>
-    <div class="chips">${EQUIP.map(([k, t]) => `<button type="button" class="chip${P.eq === k ? ' on' : ''}" data-a="pickEquip" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="seg">${EQUIP.map(([k, t]) => `<button type="button" class="${P.eq === k ? 'on' : ''}" data-a="pickEquip" data-v="${k}">${t}</button>`).join('')}</div>
     <div class="sug" id="pickList">${pickList()}</div>
     <div class="lbl">תרגיל חדש</div><div class="inp"><input id="exNew" placeholder="שם התרגיל" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"><button type="button" class="chip on" data-a="pickCustom">הוסף ל${esc(P.g)}</button></div>`
   };
@@ -178,11 +187,14 @@ function restSheet() {
 
 function summarySheet() {
   const { w, records } = G.summary, sets = w.items.reduce((a, b) => a + b.sets.length, 0);
+  const tile = (v, t) => `<div class="card" style="background:var(--card2);text-align:center;padding:12px"><b class="nums" style="font-size:20px">${v}</b><div class="lbl">${t}</div></div>`;
   return {
     title: 'כל הכבוד, סיימת',
-    body: `<div style="text-align:center"><div style="font-size:26px;font-weight:800">${esc(w.name)}</div><div class="lbl">${N(w.items.length)} תרגילים · ${N(sets)} סטים</div></div>
-    ${records.length ? `<div class="hero" style="text-align:center">${ic('star')}<div style="font-weight:800">שיא חדש</div><div class="lbl" style="color:#c9c1e6">${esc(records.join(', '))}</div></div>` : ''}
-    <div class="lbl">האימון נשמר ביומן.</div>`,
+    body: `<div style="text-align:center"><div style="font-size:24px;font-weight:800">${esc(w.name)}</div></div>
+    <div class="hero" style="text-align:center"><div class="lbl" style="color:#c9c1e6">סך הכל הרמת</div><div style="font-size:34px;font-weight:800">${N(volumeParts(w.volume)[0])} ${volumeParts(w.volume)[1]}</div></div>
+    <div class="grid3">${tile(w.items.length, 'תרגילים')}${tile(sets, 'סטים')}${tile(w.minutes || '—', 'דקות')}</div>
+    ${records.length ? `<div class="card" style="background:var(--card2)"><div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#ffd27a">${ic('star')} ${records.length === 1 ? 'שברת שיא' : `שברת ${N(records.length)} שיאים`}</div>${records.map(r => `<div class="it"><div class="tx"><b>${esc(r.ex)}</b><small>קודם ${N(r.before)}</small></div><em class="nums">${esc(r.now)}</em></div>`).join('')}</div>` : '<div class="lbl" style="text-align:center">הפעם בלי שיא חדש. ממשיכים.</div>'}
+    <div class="lbl" style="text-align:center">האימון נשמר ביומן.</div>`,
     foot: `<button class="btn v" type="button" data-a="closeSheet">סגור</button>`
   };
 }
@@ -236,7 +248,7 @@ addActions({
   wSaveEx: () => { if (saveExercise(false)) render(); },
   wEditDone: change(v => loadDone(+v)),
   wFinish: () => finishWorkout(),
-  pickOpen: v => openPicker(v, S.active ? C().g : 'חזה', S.active ? C().eq : 'all'),
+  pickOpen: v => openPicker(v, S.active ? C().g : 'חזה', S.active ? C().eq : null),
   pickGroup: v => { G.pick.g = v; G.pick.q = ''; render(); },
   pickEquip: v => { G.pick.eq = v; render(); },
   pickEx: v => pickExercise(v),
@@ -261,6 +273,6 @@ addActions({
 
 function loadDone(i) {
   const A = W(), d = A.done[i];
-  A.cur = { g: exInfo(d.ex).g || 'חזה', eq: 'all', ex: d.ex, note: d.note || '', sets: d.sets.map(s => ({ ...s, subs: [...(s.subs || [])], open: !!(s.note || (s.subs || []).length) })) };
+  A.cur = { g: exInfo(d.ex).g || 'חזה', eq: normEquip(exInfo(d.ex).e), ex: d.ex, note: d.note || '', sets: d.sets.map(s => ({ ...s, subs: [...(s.subs || [])], open: !!(s.note || (s.subs || []).length) })) };
   A.edit = i;
 }

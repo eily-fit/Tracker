@@ -4,7 +4,8 @@ import { S, session, startUser, stopUser, onSyncChange } from './state.js';
 import { $, ic, esc, addActions, toast } from './ui.js';
 import { VERSION } from './config.js';
 import { loadFoods } from './food.js';
-import { loadExercises } from './gym/model.js';
+import { loadExercises, fmtTime } from './gym/model.js';
+import { rest } from './gym/rest.js';
 import { loginScreen } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { workoutScreen } from './screens/workout.js';
@@ -28,6 +29,7 @@ function render() {
   app.dataset.tab = tab[0];
   const sheetEl = $('#app .sheet'), sheetKeep = sheetEl ? sheetEl.scrollTop : 0;
   app.innerHTML = `<div class="scr" id="scr">${tab[3]()}${syncLine()}</div>
+  ${workoutBar(tab[0])}
   <nav class="nav">${TABS.map(t => `<button type="button" data-a="tab" data-v="${t[0]}" class="${t[0] === tab[0] ? 'on' : ''}">${ic(t[1])}${t[2]}</button>`).join('')}</nav>
   ${sheetHTML()}`;
   if (same) $('#scr').scrollTop = keep;
@@ -35,6 +37,13 @@ function render() {
   if (tab[0] === 'settings') bindSettings();
 }
 session.render = render;
+
+/* a workout is in progress and you are somewhere else: one tap takes you back to it */
+function workoutBar(tab) {
+  const A = S.active;
+  if (!A || (tab === 'workout' && session.gym?.view === 'active')) return '';
+  return `<button type="button" class="restbar" data-a="backToWorkout">${ic('dumb')}<div style="flex:1;min-width:0"><small class="lbl" style="display:block">${A.id ? 'עריכת אימון' : 'אימון פעיל'}</small><b style="font-size:16px">${esc(A.name)}</b></div>${rest ? `<b class="nums" id="restSmall">${fmtTime(Math.max(rest.left, 0))}</b>` : ''}<span class="chip on">חזרה לאימון</span></button>`;
+}
 
 /* a sheet rising from the bottom: session.sheet is a function returning { title, body, foot, back: [action, value] } */
 function sheetHTML() {
@@ -49,7 +58,8 @@ onSyncChange(() => { const el = $('#sync'); if (el) el.outerHTML = syncLine(); }
 
 addActions({
   tab: v => { session.tab = v; session.sheet = null; render(); $('#scr').scrollTop = 0; },
-  closeSheet: () => { session.sheet = null; render(); }
+  closeSheet: () => { session.sheet = null; render(); },
+  backToWorkout: () => { session.tab = 'workout'; session.gym.view = 'active'; session.sheet = null; render(); $('#scr').scrollTop = 0; }
 });
 
 onUser(async user => {

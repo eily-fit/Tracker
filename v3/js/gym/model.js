@@ -2,7 +2,10 @@
 import { S, session } from '../state.js';
 
 export const GROUPS = ['חזה', 'גב', 'כתפיים', 'יד קדמית', 'יד אחורית', 'רגליים', 'בטן'];
-export const EQUIP = [['all', 'הכל'], ['מכונה', 'מכונות ומתקנים'], ['משקולות חופשיות', 'משקולות חופשיות'], ['משקל גוף', 'משקל גוף']];
+/* two kinds of equipment only; body-weight exercises count with the free weights */
+export const EQUIP = [['משקולות חופשיות', 'משקולות חופשיות'], ['מכונה', 'מכונות']];
+export const normEquip = eq => eq === 'מכונה' ? 'מכונה' : 'משקולות חופשיות';
+export const fitsEquip = (x, eq) => x.e === 'שלי' || (normEquip(eq) === 'מכונה' ? x.e === 'מכונה' : x.e !== 'מכונה');
 /* strength workout types = the folders of fixed workouts: [name, icon, muscles, first muscle tab] */
 export const STYPES = [['דחיפה', 'up', 'חזה, כתפיים, יד אחורית', 'חזה'], ['משיכה', 'down', 'גב, יד קדמית', 'גב'], ['רגליים', 'legs', 'ירכיים, ישבן, שוקיים', 'רגליים'], ['משולב', 'body', '', 'חזה'], ['אחר', 'dots', '', 'חזה']];
 /* the muscles shown first in a workout of each type; the rest open under "עוד" */
@@ -48,8 +51,8 @@ export function bestOf(ex) {
 }
 
 export const sidesFor = g => g === 'רגליים' ? ['שתי רגליים', 'רגל ימין', 'רגל שמאל'] : ['שתי ידיים', 'יד ימין', 'יד שמאל'];
-export const newSet = prev => ({ w: prev ? prev.w : '', r: '', rir: '', side: prev ? prev.side : '', note: '', subs: [], open: false });
-export const newCurrent = (g, eq) => ({ g: g || 'חזה', eq: eq || 'all', ex: '', sets: [newSet()], note: '' });
+export const newSet = prev => ({ w: prev ? prev.w : '', r: '', side: prev ? prev.side : '', note: '', subs: [], open: false });
+export const newCurrent = (g, eq) => ({ g: g || 'חזה', eq: normEquip(eq), ex: '', sets: [newSet()], note: '' });
 
 /* the sets of an exercise start from last time's weights, or from the default number of sets */
 export function fillFromLast(c) {
@@ -66,3 +69,10 @@ export function nextType() {
   const t = last && order.find(o => last.name.startsWith(o));
   return t ? order[(order.indexOf(t) + 1) % 3] : 'דחיפה';
 }
+
+/* total weight moved: weight × reps of every set and sub-set */
+export const volumeOf = items => items.reduce((a, it) => a + it.sets.reduce((b, s) =>
+  b + [s, ...(s.subs || [])].reduce((c, x) => c + (+x.w || 0) * (+x.r || 0), 0), 0), 0);
+/* [number, unit] so the number can sit in its own left-to-right span */
+export const volumeParts = kg => kg >= 1000 ? [(kg / 1000).toFixed(1), 'טון'] : [String(Math.round(kg)), 'ק״ג'];
+export const fmtVolume = kg => volumeParts(kg).join(' ');
