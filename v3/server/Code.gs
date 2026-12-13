@@ -5,11 +5,11 @@
    The AI key is NOT in this file. It lives only in this project's Script Properties as OPENAI_API_KEY. */
 
 const CFG = Object.freeze({
-  version: '3.6.0',
+  version: '3.7.0',
   firebaseKey: 'AIzaSyCNaUpS96A4wiZ_ahFWX1fr5omzjP9qm9M',   // the app's public Firebase web key (already public inside the app), used only to check sign-ins
   admin: 'eilybshimon@gmail.com',
   model: 'gpt-6-luna',                    // the AI model for food estimates (same as the old app)
-  voiceModel: 'gpt-4o-mini-transcribe',   // the model that turns a recording into text
+  voiceModel: 'gpt-4o-transcribe',        // the stronger listening model; can be changed in Script Properties as VOICE_MODEL, no code change
   perDay: { admin: 40, user: 15 },        // AI requests per person per day
   timezone: 'Asia/Jerusalem'
 });
@@ -151,6 +151,10 @@ function askAI_(key, input, rules, fallbackName) {
 }
 
 /* ---------- voice: a short recording becomes text ---------- */
+/* words that come up when people say what they ate, so the listener expects them (Hebrew numbers and units especially) */
+const VOICE_HINT = 'יומן אוכל בעברית. אכלתי שתי ביצים, שלוש פרוסות לחם, 200 גרם חזה עוף, פרגית, שניצל, אורז, פסטה, ' +
+  'קוטג׳ 5%, גבינה לבנה, יוגורט, חלב, טחינה, חומוס, סלט ירקות, אבוקדו, טונה, שקשוקה, פיתה, לחמנייה, בננה, תפוח, ' +
+  'כף שמן זית, כפית סוכר, כוס קפה עם חלב, שייק חלבון, חטיף חלבון, גרם, כף, כפית, כוס, פרוסה, יחידה, מנה, חצי.';
 function voiceToText_(d, u) {
   const b64 = String(d.audio || '').replace(/^data:[^;]+;base64,/, ''), mime = String(d.mime || 'audio/mp4').split(';')[0];
   if (b64.length < 500 || b64.length > 4000000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) throw new Error('ההקלטה קצרה או ארוכה מדי');
@@ -159,8 +163,9 @@ function voiceToText_(d, u) {
   const ext = mime.indexOf('webm') >= 0 ? 'webm' : mime.indexOf('ogg') >= 0 ? 'ogg' : mime.indexOf('wav') >= 0 ? 'wav' : 'm4a';
   const r = UrlFetchApp.fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'post',
     headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true,
-    payload: { file: Utilities.newBlob(Utilities.base64Decode(b64), mime, 'voice.' + ext), model: CFG.voiceModel, language: 'he',
-      prompt: 'רשימת אוכל ביומן תזונה, למשל: 200 גרם פרגית, שתי פרוסות לחם וכוס חלב' } });
+    payload: { file: Utilities.newBlob(Utilities.base64Decode(b64), mime, 'voice.' + ext),
+      model: PropertiesService.getScriptProperties().getProperty('VOICE_MODEL') || CFG.voiceModel, language: 'he', temperature: '0',
+      prompt: VOICE_HINT } });
   const code = r.getResponseCode();
   if (code === 401) throw new Error('מפתח ה־AI בשרת לא תקין');
   if (code !== 200) throw new Error('לא הצלחתי להבין את ההקלטה (קוד ' + code + ')');

@@ -11,6 +11,7 @@ import { homeScreen } from './screens/home.js';
 import { workoutScreen } from './screens/workout.js';
 import { progressScreen } from './screens/progress.js';
 import { settingsScreen, bindSettings } from './screens/settings.js';
+import { welcomeScreen, needsWelcome, openWelcome } from './screens/welcome.js';
 
 const TABS = [
   ['home', 'home', 'בית', homeScreen],
@@ -24,6 +25,7 @@ const SYNC_TEXT = { ok: 'נשמר בענן', saving: 'שומר…', offline: 'א
 function render() {
   const app = $('#app');
   if (!session.user) { app.innerHTML = loginScreen(); return; }
+  if (session.welcome) { app.dataset.tab = 'welcome'; app.innerHTML = welcomeScreen(); return; }
   const tab = TABS.find(t => t[0] === session.tab) || TABS[0];
   const keep = $('#scr')?.scrollTop || 0, same = app.dataset.tab === tab[0];
   app.dataset.tab = tab[0];
@@ -67,7 +69,7 @@ onUser(async user => {
   $('#app').innerHTML = '<div class="boot">טוען…</div>';
   try { await Promise.all([startUser(user), loadFoods(), loadExercises()]); }
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
-  render();
+  if (needsWelcome()) openWelcome(); else render();
   checkForUpdate();
 });
 

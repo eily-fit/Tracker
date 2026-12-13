@@ -5,6 +5,8 @@ import { S, session, update, flush, MEALS, todayIso, dayChanged } from '../state
 import { logout, loadAllDays, loadMembers, loadRequests, deleteRequest, sendRequest, isPermissionError } from '../cloud.js';
 import { VERSION } from '../config.js';
 import { serverOn, call } from '../server.js';
+import { openWelcome } from './welcome.js';
+import { startTour } from '../tour.js';
 import { header, ic, esc, N, stepper, fmt, addActions, toast } from '../ui.js';
 import { kindsOn, KINDS, newId } from '../gym/model.js';
 import { playEndSound, wakeSound } from '../gym/rest.js';
@@ -78,6 +80,9 @@ function accountFolder() {
   const u = session.user;
   return sub('השם שלי')
     + `<div class="lbl">מופיע בכותרת של מסך הבית.</div>` + textInput('stName', S.name, 'איך קוראים לך?')
+    + sub('התחלה מחדש')
+    + `<div class="lbl">השאלון מחשב מחדש קלוריות וחלבון. הנתונים שלך לא נמחקים.</div>`
+    + `<div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-a="stWelcome" style="min-height:44px">השאלון</button><button type="button" class="btn" data-a="stTour" style="min-height:44px">הסיור באפליקציה</button></div>`
     + sub('החשבון')
     + row(esc(u.email), u.admin ? 'מנהל' : 'משתמש', ic('user'))
     + `<button type="button" class="btn" data-a="stLogout" style="min-height:44px;margin-top:8px">${ic('out')} התנתק</button>`;
@@ -273,6 +278,8 @@ addActions({
   stSound: v => { update({ sound: v }); wakeSound(); playEndSound(); render(); },
   stSoundTest: () => { wakeSound(); playEndSound(); },
   stSets: v => { update({ defSets: clamp((S.defSets || 3) + +v, 1, 8) }); render(); },
+  stWelcome: () => openWelcome(),
+  stTour: () => startTour(),
   stCiDay: v => { update({ ciDay: +v }); render(); },
   stAsUser: () => { update({ asUser: !S.asUser }); render(); },
   async stLogout() { await flush(); Object.assign(A, { members: null, reqs: null, state: 'idle' }); await logout(); toast('התנתקת'); },
