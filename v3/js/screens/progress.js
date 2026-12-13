@@ -143,14 +143,40 @@ function weighSheet() {
   };
 }
 
+/* the weekly check-in goes step by step: weight → measurements → photos → summary */
+const STEPS = ['משקל', 'היקפים', 'תמונות', 'סיכום'];
+const dots = step => `<div style="display:flex;gap:6px;justify-content:center">${STEPS.map((t, i) => `<span style="flex:1;max-width:70px;text-align:center;font-size:12px;color:${i <= step ? 'var(--ink)' : 'var(--mute)'}"><i style="display:block;height:4px;border-radius:4px;margin-bottom:4px;background:${i <= step ? 'var(--vi)' : 'var(--line)'}"></i>${t}</span>`).join('')}</div>`;
+
 function checkinSheet() {
+  const st = P.step, back = st > 0 ? ['prStep', st - 1] : null;
+  if (st === 0) return {
+    back, title: 'צ׳ק־אין שבועי',
+    body: `${dots(0)}<div class="lbl" style="text-align:center">משקל הבוקר. הכי מדויק אחרי שירותים, לפני שאוכלים.</div>
+    <div style="display:flex;justify-content:center;margin:10px 0">${stepper(P.kg.toFixed(1), 'prKg', 0.1)}</div><div class="lbl" style="text-align:center">ק״ג</div>`,
+    foot: `<button class="btn v" type="button" data-a="prStep" data-v="1">הבא: היקפים</button>`
+  };
+  if (st === 1) return {
+    back, title: 'צ׳ק־אין שבועי',
+    body: `${dots(1)}<div class="lbl">מודדים באותה נקודה כל שבוע. היקף שלא מדדת אפשר להשאיר ריק.</div>
+    ${S.mkeys.map(k => `<div class="it"><div class="tx"><b>היקף ${esc(k)}</b><small>ס״מ${lastCm(k) ? ` · בפעם הקודמת ${N(lastCm(k))}` : ' · פעם ראשונה'}</small></div><input class="tin" data-cm="${esc(k)}" type="number" inputmode="decimal" step="0.5" value="${P.cm[k] ?? ''}" placeholder="—" aria-label="היקף ${esc(k)} בסנטימטרים" style="width:90px;text-align:center;background:var(--card2);border:1px solid #3a3350;border-radius:10px;height:40px;font-size:17px"></div>`).join('')}`,
+    foot: `<button class="btn v" type="button" data-a="prStep" data-v="2">הבא: תמונות</button>`
+  };
+  if (st === 2) return {
+    back, title: 'צ׳ק־אין שבועי',
+    body: `${dots(2)}<div class="lbl">אותה תאורה, אותה עמידה, כל שבוע. אפשר לדלג.</div>
+    <div class="grid3">${PTYPES.map(t => { const p = P.newPhotos.find(x => x.type === t);
+      return `<label class="photo" style="cursor:pointer">${p ? `<img src="${p.data}" alt="תמונת ${t}" style="width:100%;height:100%;object-fit:cover">` : `<span class="ph-empty">${ic('cam')}</span>`}<span>${t}</span><input type="file" accept="image/*" data-ptype="${t}" class="prCheckFile" hidden></label>`; }).join('')}</div>`,
+    foot: `<button class="btn v" type="button" data-a="prStep" data-v="3">${P.newPhotos.length ? 'הבא: סיכום' : 'דלג לסיכום'}</button>`
+  };
+  const prevKg = lastKg(), dk = +(P.kg - prevKg).toFixed(1);
   return {
-    title: 'צ׳ק־אין שבועי',
-    body: `<div class="it" style="border:0"><div class="tx"><b>משקל הבוקר</b><small>ק״ג</small></div>${stepper(P.kg.toFixed(1), 'prKg', 0.1)}</div>
-    ${S.mkeys.map(k => `<div class="it"><div class="tx"><b>היקף ${esc(k)}</b><small>ס״מ${P.cm[k] ? '' : ' · פעם ראשונה'}</small></div><input class="tin" data-cm="${esc(k)}" type="number" inputmode="decimal" step="0.5" value="${P.cm[k] ?? ''}" placeholder="—" aria-label="היקף ${esc(k)} בסנטימטרים" style="width:90px;text-align:center;background:var(--card2);border:1px solid #3a3350;border-radius:10px;height:40px;font-size:17px"></div>`).join('')}
-    <div class="lbl">אפשר להשאיר ריק היקף שלא מדדת השבוע.</div>
-    <div class="it"><div class="tx"><b>תמונה</b><small>${P.newPhotos.length ? `נוספו ${N(P.newPhotos.length)}` : 'אותה תאורה, אותה עמידה'}</small></div><span style="display:flex;gap:6px">${PTYPES.map(t => `<button type="button" class="chip sm4${P.ptype === t ? ' on' : ''}" data-a="prType" data-v="${t}">${t}</button>`).join('')}${photoInput}</span></div>`,
-    foot: `<button class="btn v" type="button" data-a="prSaveCheckin">שמור</button>`
+    back, title: 'צ׳ק־אין שבועי',
+    body: `${dots(3)}<div class="card" style="background:var(--card2)">
+      <div class="it"><div class="tx"><b>משקל</b>${S.weights.length ? `<small>${dk === 0 ? 'כמו בפעם הקודמת' : `${dk > 0 ? 'עלייה' : 'ירידה'} של ${N(Math.abs(dk))}`}</small>` : ''}</div><em>${N(P.kg.toFixed(1))} ק״ג</em></div>
+      ${S.mkeys.filter(k => parseFloat(P.cm[k]) > 0).map(k => { const prev = lastCm(k), v = parseFloat(P.cm[k]), d = prev ? +(v - prev).toFixed(1) : null;
+        return `<div class="it"><div class="tx"><b>היקף ${esc(k)}</b>${d != null ? `<small>${d === 0 ? 'ללא שינוי' : `${d > 0 ? 'עלייה' : 'ירידה'} של ${N(Math.abs(d))}`}</small>` : ''}</div><em>${N(v)} ס״מ</em></div>`; }).join('')}
+      <div class="it"><div class="tx"><b>תמונות</b></div><em>${P.newPhotos.length ? N(P.newPhotos.length) : 'בלי'}</em></div></div>`,
+    foot: `<button class="btn v" type="button" data-a="prSaveCheckin">שמור צ׳ק־אין</button>`
   };
 }
 
@@ -176,13 +202,23 @@ function shrink(file) {
   });
 }
 
+/* a photo chosen inside the check-in waits there until the check-in is saved */
+document.addEventListener('change', async e => {
+  if (!e.target.classList.contains('prCheckFile') || !e.target.files[0]) return;
+  try {
+    const data = await shrink(e.target.files[0]), type = e.target.dataset.ptype;
+    P.newPhotos = [...P.newPhotos.filter(x => x.type !== type), { id: newId(), d: isoToday(), type, data }];
+    render();
+  } catch (_) { toast('לא הצלחתי לפתוח את התמונה'); }
+});
+
 document.addEventListener('change', async e => {
   if (e.target.id !== 'prFile' || !e.target.files[0]) return;
   try {
     const data = await shrink(e.target.files[0]);
     await getPhotos();
     const p = { id: newId(), d: isoToday(), type: P.ptype, data };
-    if (session.sheet === checkinSheet) P.newPhotos.push(p); else { addPhoto(p); toast('התמונה נשמרה'); }
+    addPhoto(p); toast('התמונה נשמרה');
     render();
   } catch (_) { toast('לא הצלחתי לפתוח את התמונה'); }
 });
@@ -198,9 +234,10 @@ addActions({
   prDelPhotoYes: v => { removePhoto(v); session.sheet = null; render(); toast('נמחקה'); },
   prWeigh: () => { P.kg = lastKg(); P.date = isoToday(); session.sheet = weighSheet; render(); },
   prCheckin: () => {
-    P.kg = lastKg(); P.cm = Object.fromEntries(S.mkeys.map(k => [k, lastCm(k)])); P.newPhotos = [];
+    P.kg = lastKg(); P.cm = Object.fromEntries(S.mkeys.map(k => [k, lastCm(k)])); P.newPhotos = []; P.step = 0;
     session.sheet = checkinSheet; render();
   },
+  prStep: v => { P.step = +v; render(); },
   prKg: v => { P.kg = Math.max(30, Math.min(250, +(P.kg + +v).toFixed(1))); render(); },
   prSaveWeigh: () => {
     const d = $('#prDate')?.value || isoToday();
