@@ -1,7 +1,8 @@
 /* FitPro 3: starts the app, shows the sign-in or the four screens, and the bottom menu. */
 import { onUser } from './cloud.js';
 import { S, session, startUser, stopUser, onSyncChange } from './state.js';
-import { $, ic, esc, addActions } from './ui.js';
+import { $, ic, esc, addActions, toast } from './ui.js';
+import { VERSION } from './config.js';
 import { loadFoods } from './food.js';
 import { loadExercises } from './gym/model.js';
 import { loginScreen } from './screens/login.js';
@@ -56,7 +57,21 @@ onUser(async user => {
   try { await Promise.all([startUser(user), loadFoods(), loadExercises()]); }
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   render();
+  checkForUpdate();
 });
 
-/* own offline helper for this folder only */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+/* a newer version on the server? offer to load it (the phone may keep old files for a few minutes) */
+async function checkForUpdate() {
+  try {
+    const t = await (await fetch('js/config.js?check=' + Date.now(), { cache: 'no-store' })).text();
+    const v = (t.match(/VERSION = '([^']+)'/) || [])[1];
+    if (v && v !== VERSION) toast(`יש גרסה חדשה (${v})`, { action: 'appUpdate', label: 'עדכן' });
+  } catch (_) {}
+}
+addActions({
+  async appUpdate() {
+    try { for (const k of await caches.keys()) if (k.startsWith('fitpro3-')) await caches.delete(k); } catch (_) {}
+    location.reload();
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && session.user) checkForUpdate(); });

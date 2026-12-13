@@ -1,7 +1,7 @@
 /* FitPro 3 offline helper. Its scope is this folder only, so the old app's helper never serves FitPro 3 files.
    App files: newest from the network first; the saved copy only when there is no internet.
    Firebase library files never change for a fixed version, so they are kept. */
-const CACHE = 'fitpro3-v1';
+const CACHE = 'fitpro3-v2';
 const FB = 'https://www.gstatic.com/firebasejs/';
 
 self.addEventListener('install', () => self.skipWaiting());

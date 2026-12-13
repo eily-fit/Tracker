@@ -16,6 +16,10 @@
 </head>
 <body>
 <div id="app"><div class="boot">טוען…</div></div>
+<script>
+/* the offline helper for this folder only; registered first so it serves the newest files from the start */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
