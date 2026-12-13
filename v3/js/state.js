@@ -1,7 +1,7 @@
 /* The signed-in user's data, and saving it to the cloud.
    Saved data: the profile (settings, plans, the workout in progress, recent foods, deleted items),
    one document per day of food, and one document per finished workout. */
-import { loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, loadPhotos, savePhoto, deletePhoto, isPermissionError } from './cloud.js';
+import { saveMember, loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, loadPhotos, savePhoto, deletePhoto, isPermissionError } from './cloud.js';
 
 export const MEALS = ['בוקר', 'צהריים', 'ערב', 'ביניים'];
 
@@ -29,7 +29,12 @@ const DEFAULTS = {
   mkeys: ['טבור', 'חזה', 'יד', 'ירך'],  // the measurements you track (you add and remove them)
   mshow: ['טבור', 'חזה', 'יד', 'ירך'],  // which of them have a graph
   measures: {},     // { טבור: [{ d, cm }] }
-  createdAt: null
+  createdAt: null,
+  /* settings (stage 5) */
+  mealH: { b: 11, l: 16, d: 22 },   // breakfast until 11:00, lunch until 16:00, dinner until 22:00
+  dayStart: 0,      // the hour a new day starts (night shifts: later)
+  ciDay: 0,         // weekly check-in day, 0 = Sunday
+  asUser: false     // admin: see the app as a regular user
 };
 const TRASH_DAYS = 4;
 
@@ -49,7 +54,8 @@ const setSync = v => { session.sync = v; listeners.forEach(f => f(v)); };
 
 /* ---------- dates ---------- */
 export const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const todayIso = () => isoOf(new Date());
+/* "today" starts at the hour chosen in settings, so a night shift stays on one day */
+export const todayIso = () => isoOf(new Date(Date.now() - (S.dayStart || 0) * 3600e3));
 
 /* ---------- sign-in / sign-out ---------- */
 export async function startUser(user) {
@@ -66,6 +72,9 @@ export async function startUser(user) {
   /* profiles made before the four basic measurements were the default */
   if (S.mkeys.length === 1 && S.mkeys[0] === 'טבור' && !S.mkeysSet) {
     S.mkeys = [...DEFAULTS.mkeys]; S.mshow = [...new Set([...S.mshow, ...DEFAULTS.mshow])]; S.mkeysSet = true; queue('profile');
+  }
+  if (session.sync !== 'denied') {
+    saveMember(uid, { email: user.email || '', name: S.name || '', joined: S.createdAt || '', seen: todayIso() }).catch(() => {});
   }
   await openDay(todayIso());
   try { session.workouts = await loadWorkouts(uid); }

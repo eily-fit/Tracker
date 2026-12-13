@@ -1,5 +1,5 @@
 /* Workouts: the exercise list, kinds of workout, and what can be learned from past workouts. */
-import { S, session } from '../state.js';
+import { S, session, todayIso } from '../state.js';
 
 export const GROUPS = ['חזה', 'גב', 'כתפיים', 'יד קדמית', 'יד אחורית', 'רגליים', 'בטן'];
 /* two kinds of equipment only; body-weight exercises count with the free weights */
@@ -26,7 +26,7 @@ export const shown = () => session.workouts.filter(w => S.types[w.kind]);
 export const strength = () => session.workouts.filter(w => w.kind === 'strength');
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-export const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const isoToday = todayIso;
 export const short = iso => { const [, m, d] = iso.split('-'); return `${+d}.${+m}`; };
 export const weekOf = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - d.getDay()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const fmtTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

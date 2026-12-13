@@ -3,6 +3,7 @@ import { S, session, MEALS, openDay, isoOf, todayIso } from '../state.js';
 import { kcalOf, macroOf, labelOf } from '../food.js';
 import { header, ic, esc, N, fmt, addActions } from '../ui.js';
 import { openAdd, openEdit, removeItem } from './addfood.js';
+import { openCheckin } from './progress.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const LOOK = { 'בוקר': ['sun', '#f5b14a'], 'צהריים': ['bowl', '#9d8cff'], 'ערב': ['moon', '#5fd0ff'], 'ביניים': ['cup', '#ff7ab6'] };
@@ -24,6 +25,14 @@ function dayTitle(iso) {
   return `${when}, ${N(d.getDate() + '.' + (d.getMonth() + 1))}`;
 }
 
+/* the weekly check-in reminder: on the chosen day, and if missed, also the day after. Then it stops. */
+function checkinDue() {
+  const t = todayIso(), dow = new Date(t + 'T12:00:00').getDay(), ci = S.ciDay || 0;
+  if (dow === ci) return S.lastCheckin !== t;
+  if (dow === (ci + 1) % 7) return !S.lastCheckin || S.lastCheckin < isoOf(new Date(new Date(t + 'T12:00:00').getTime() - 864e5));
+  return false;
+}
+
 export function homeScreen() {
   const day = session.day, all = MEALS.flatMap(m => day.meals[m]);
   const eat = all.reduce((a, x) => a + kcalOf(x), 0);
@@ -34,6 +43,7 @@ export function homeScreen() {
   <div class="hero"><div style="display:flex;align-items:center;gap:14px">${ring(eat, S.goal)}<div><div class="lbl" style="color:#c9c1e6">${isToday ? 'אכלת היום' : 'אכלת'}</div><div class="nums" style="font-size:28px;font-weight:800;line-height:1.1">${fmt(eat)}</div><div class="lbl" style="color:#c9c1e6">מתוך ${N(fmt(S.goal))}</div></div></div>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px;color:#c9c1e6">${[['חלבון', mac('p'), T.p, '#9d8cff'], ['פחמימות', mac('c'), T.c, '#ff7ab6'], ['שומן', mac('f'), T.f, '#5fd0ff']].map(m => `<div>${mini(m[1], m[2], m[3])}${m[0]}</div>`).join('')}</div>
   <button class="ask" type="button" data-a="openAdd" style="margin-top:14px"><span>מה אכלת?</span><span class="sm">${ic('plus')}</span></button></div>
+  ${isToday && checkinDue() ? `<button type="button" class="card ci-due" data-a="homeCheckin">${ic('ruler')}<span><b>היום צ׳ק־אין שבועי</b><small>משקל, היקפים ותמונות. שתי דקות.</small></span>${ic('back')}</button>` : ''}
   ${MEALS.map(m => mealRow(m, day.meals[m])).join('')}`;
 }
 
@@ -56,6 +66,7 @@ const goDay = async n => {
 
 addActions({
   openAdd: v => openAdd(v),
+  homeCheckin: () => { session.tab = 'progress'; openCheckin(); },
   openMeal: v => { session.open = session.open === v ? null : v; session.render(); },
   editItem: v => { const [m, j] = v.split('|'); openEdit(m, +j); },
   delItem: v => { const [m, j] = v.split('|'); removeItem(m, +j); },

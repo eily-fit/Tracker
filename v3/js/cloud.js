@@ -22,6 +22,7 @@ export const onUser = cb => A.onAuthStateChanged(auth, u => cb(u ? {
 
 export const login = (email, pass) => A.signInWithEmailAndPassword(auth, email.trim(), pass);
 export const logout = () => A.signOut(auth);
+export const signup = (email, pass) => A.createUserWithEmailAndPassword(auth, email.trim(), pass);
 export const resetPassword = email => A.sendPasswordResetEmail(auth, email.trim());
 
 const AUTH_ERRORS = {
@@ -31,7 +32,10 @@ const AUTH_ERRORS = {
   'auth/user-not-found': 'אין משתמש עם המייל הזה',
   'auth/too-many-requests': 'יותר מדי ניסיונות. נסה שוב עוד כמה דקות',
   'auth/network-request-failed': 'אין חיבור לאינטרנט',
-  'auth/missing-password': 'חסרה סיסמה'
+  'auth/missing-password': 'חסרה סיסמה',
+  'auth/email-already-in-use': 'כבר יש חשבון עם המייל הזה. נסה להיכנס',
+  'auth/weak-password': 'הסיסמה קצרה מדי. לפחות 6 תווים',
+  'auth/operation-not-allowed': 'ההרשמה סגורה כרגע. דבר עם המנהל'
 };
 export const authError = e => AUTH_ERRORS[e && e.code] || 'משהו השתבש. נסה שוב';
 
@@ -77,3 +81,26 @@ export const savePhoto = (uid, p) => F.setDoc(F.doc(db, DATA_ROOT, uid, 'photos'
 export const deletePhoto = (uid, id) => F.deleteDoc(F.doc(db, DATA_ROOT, uid, 'photos', id));
 
 export const isPermissionError = e => e && e.code === 'permission-denied';
+
+/* all food days, for the backup file */
+export async function loadAllDays(uid) {
+  const snap = await F.getDocs(F.collection(db, DATA_ROOT, uid, 'days'));
+  return snap.docs.map(d => ({ iso: d.id, ...d.data() }));
+}
+
+/* ---------- shared with the admin (only these two, never the user's data) ----------
+   fitpro3_members/{uid}: name, email, when joined, last time in the app. The user writes only his own,
+   only the admin reads the list.
+   fitpro3_requests/{id}: requests a user sends to the admin. Only the admin reads and clears them. */
+const MEMBERS = 'fitpro3_members', REQUESTS = 'fitpro3_requests';
+export const saveMember = (uid, data) => F.setDoc(F.doc(db, MEMBERS, uid), data, { merge: true });
+export async function loadMembers() {
+  const snap = await F.getDocs(F.collection(db, MEMBERS));
+  return snap.docs.map(d => ({ ...d.data(), uid: d.id }));
+}
+export const sendRequest = r => F.setDoc(F.doc(db, REQUESTS, r.id), r);
+export async function loadRequests() {
+  const snap = await F.getDocs(F.collection(db, REQUESTS));
+  return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+}
+export const deleteRequest = id => F.deleteDoc(F.doc(db, REQUESTS, id));

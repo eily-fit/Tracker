@@ -259,3 +259,6 @@ details.howto summary{cursor:pointer}
 .fig-cues{margin:0;padding-inline-start:20px;line-height:1.8;font-size:15px}.fig-cues li::marker{color:#6EE787}
 .fig-note{font-size:14px;line-height:1.6;border-radius:12px;padding:9px 12px;background:#12301C;color:#B6F1C4}.fig-note.bad{background:#3A1517;color:#FFC9C4}
 .howto{display:inline-flex;align-items:center;gap:5px;margin-top:6px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--mute);border-radius:99px;height:28px;padding:0 11px;font:inherit;font-size:13px;font-weight:600}.howto svg{width:13px;height:13px;color:#9ff0c7}
+.ci-due{display:flex;align-items:center;gap:12px;width:100%;text-align:start;border:1px solid #9d8cff55;color:inherit;font:inherit}
+.ci-due>span{flex:1}.ci-due b{display:block}.ci-due small{display:block;color:var(--mute);font-size:12.5px}
+.ci-due>.i:first-child{color:var(--vi)}.ci-due>.i:last-child{transform:rotate(180deg);color:var(--mute);width:18px}

@@ -148,6 +148,11 @@ function weighSheet() {
 const STEPS = ['משקל', 'היקפים', 'תמונות', 'סיכום'];
 const dots = step => `<div style="display:flex;gap:6px;justify-content:center">${STEPS.map((t, i) => `<span style="flex:1;max-width:70px;text-align:center;font-size:12px;color:${i <= step ? 'var(--ink)' : 'var(--mute)'}"><i style="display:block;height:4px;border-radius:4px;margin-bottom:4px;background:${i <= step ? 'var(--vi)' : 'var(--line)'}"></i>${t}</span>`).join('')}</div>`;
 
+export function openCheckin() {
+  P.kg = lastKg(); P.cm = Object.fromEntries(S.mkeys.map(k => [k, lastCm(k)])); P.newPhotos = []; P.step = 0;
+  session.sheet = checkinSheet; render();
+}
+
 function checkinSheet() {
   const st = P.step, back = st > 0 ? ['prStep', st - 1] : null;
   if (st === 0) return {
@@ -234,10 +239,7 @@ addActions({
   prDelPhoto: v => toast('למחוק את התמונה?', { action: 'prDelPhotoYes', label: 'כן, מחק', value: v }),
   prDelPhotoYes: v => { removePhoto(v); session.sheet = null; render(); toast('נמחקה'); },
   prWeigh: () => { P.kg = lastKg(); P.date = isoToday(); session.sheet = weighSheet; render(); },
-  prCheckin: () => {
-    P.kg = lastKg(); P.cm = Object.fromEntries(S.mkeys.map(k => [k, lastCm(k)])); P.newPhotos = []; P.step = 0;
-    session.sheet = checkinSheet; render();
-  },
+  prCheckin: () => openCheckin(),
   prStep: v => { P.step = +v; render(); },
   prKg: v => { P.kg = Math.max(30, Math.min(250, +(P.kg + +v).toFixed(1))); render(); },
   prSaveWeigh: () => {
@@ -246,6 +248,7 @@ addActions({
   },
   prSaveCheckin: () => {
     const d = isoToday();
+    S.lastCheckin = d;
     saveWeight(d, P.kg);
     const m = { ...S.measures };
     for (const k of S.mkeys) {

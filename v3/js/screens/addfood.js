@@ -8,9 +8,9 @@ import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 let add = null;   // { step, text, items, meal, ed, editing: {meal, idx} | null }
 
 export function autoMeal() {
-  const h = new Date().getHours();
-  if (h < 4) return 'ביניים';
-  return h < 11 ? 'בוקר' : h < 16 ? 'צהריים' : h < 22 ? 'ערב' : 'ביניים';
+  const h = new Date().getHours(), m = S.mealH || { b: 11, l: 16, d: 22 }, start = S.dayStart || 0;
+  if (h < Math.max(4, start)) return 'ביניים';
+  return h < m.b ? 'בוקר' : h < m.l ? 'צהריים' : h < m.d ? 'ערב' : 'ביניים';
 }
 
 export function openAdd(meal) {
