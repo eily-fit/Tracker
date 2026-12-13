@@ -46,4 +46,14 @@ export async function loadProfile(uid) {
 
 export const saveProfile = (uid, data) => F.setDoc(userDoc(uid), data, { merge: true });
 
+/* one document per day: fitpro3/{uid}/days/{yyyy-mm-dd} = { meals: { בוקר: [items], ... } } */
+const dayDoc = (uid, iso) => F.doc(db, DATA_ROOT, uid, 'days', iso);
+
+export async function loadDay(uid, iso) {
+  const snap = await F.getDoc(dayDoc(uid, iso));
+  return snap.exists() ? snap.data() : null;
+}
+
+export const saveDay = (uid, iso, data) => F.setDoc(dayDoc(uid, iso), data);
+
 export const isPermissionError = e => e && e.code === 'permission-denied';

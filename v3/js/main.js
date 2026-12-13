@@ -1,7 +1,8 @@
 /* FitPro 3: starts the app, shows the sign-in or the four screens, and the bottom menu. */
 import { onUser } from './cloud.js';
 import { S, session, startUser, stopUser, onSyncChange } from './state.js';
-import { $, ic, addActions } from './ui.js';
+import { $, ic, esc, addActions } from './ui.js';
+import { loadFoods } from './food.js';
 import { loginScreen } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { workoutScreen } from './screens/workout.js';
@@ -23,24 +24,36 @@ function render() {
   const tab = TABS.find(t => t[0] === session.tab) || TABS[0];
   const keep = $('#scr')?.scrollTop || 0, same = app.dataset.tab === tab[0];
   app.dataset.tab = tab[0];
+  const sheetEl = $('#app .sheet'), sheetKeep = sheetEl ? sheetEl.scrollTop : 0;
   app.innerHTML = `<div class="scr" id="scr">${tab[3]()}${syncLine()}</div>
-  <nav class="nav">${TABS.map(t => `<button type="button" data-a="tab" data-v="${t[0]}" class="${t[0] === tab[0] ? 'on' : ''}">${ic(t[1])}${t[2]}</button>`).join('')}</nav>`;
+  <nav class="nav">${TABS.map(t => `<button type="button" data-a="tab" data-v="${t[0]}" class="${t[0] === tab[0] ? 'on' : ''}">${ic(t[1])}${t[2]}</button>`).join('')}</nav>
+  ${sheetHTML()}`;
   if (same) $('#scr').scrollTop = keep;
+  if (sheetEl && $('#app .sheet')) $('#app .sheet').scrollTop = sheetKeep;
   if (tab[0] === 'settings') bindSettings();
 }
 session.render = render;
+
+/* a sheet rising from the bottom: session.sheet is a function returning { title, body, foot } */
+function sheetHTML() {
+  if (!session.sheet) return '';
+  const s = session.sheet();
+  return `<div class="veil" data-a="closeSheet"></div><div class="sheet" role="dialog" aria-label="${esc(String(s.title).replace(/<[^>]+>/g, ''))}"><div class="hnd"></div><h3><span>${s.title}</span><button type="button" class="ib" data-a="closeSheet" aria-label="סגור">${ic('x')}</button></h3>${s.body}${s.foot || ''}</div>`;
+}
 
 const syncLine = () => `<div class="sync ${session.sync === 'ok' || session.sync === 'saving' ? '' : session.sync === 'denied' ? 'err' : 'off'}" id="sync"><i></i>${SYNC_TEXT[session.sync]}</div>`;
 onSyncChange(() => { const el = $('#sync'); if (el) el.outerHTML = syncLine(); });
 
 addActions({
-  tab: v => { session.tab = v; render(); $('#scr').scrollTop = 0; }
+  tab: v => { session.tab = v; session.sheet = null; render(); $('#scr').scrollTop = 0; },
+  closeSheet: () => { session.sheet = null; render(); }
 });
 
 onUser(async user => {
   if (!user) { stopUser(); render(); return; }
   $('#app').innerHTML = '<div class="boot">טוען…</div>';
-  await startUser(user);
+  try { await Promise.all([startUser(user), loadFoods()]); }
+  catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   render();
 });
 

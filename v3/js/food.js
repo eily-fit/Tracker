@@ -1,0 +1,163 @@
+/* The food database (data/foods.json): search, free-text splitting, units and calories.
+   A logged item keeps a copy of its values, so a later database update never changes past days:
+   { id, n: name, u: unit, gu: grams per unit, q: amount, per: [kcal, protein, carbs, fat] per 100 g } */
+
+let DB = null;
+
+const norm = s => String(s || '').replace(/[׳'`]/g, '').replace(/[״"]/g, '').replace(/\s+/g, ' ').trim();
+
+const DRINK = /^(משקה|מיץ|יין|בירה|וודקה|ערק|ויסקי|ליקר|קולה|סודה|מים|חלב(?!ון|ה)|קפה|תה(?=[\s,]|$)|שוקו|לימונדה|נקטר|שייק|סיידר|קפוצינו|אספרסו|לאטה|אייס)/;
+const NOT_DRINK = /אבקה|יבש|גרגרים|טחון|מרוכז|ממרח|פודינג|גלידה|קרם|עוגה|עוגיות|מאפה|מוס/;
+const isDrink = name => DRINK.test(norm(name)) && !NOT_DRINK.test(name);
+
+export async function loadFoods() {
+  if (DB) return DB;
+  const d = await (await fetch('data/foods.json')).json();
+  const byId = new Map(), basicOf = new Map(), famOf = new Map();
+  for (const [id, name, kc, p, c, f, pairs] of d.foods) {
+    const units = [];
+    for (let i = 0; i < pairs.length; i += 2) {
+      const u = d.units[pairs[i]], g = pairs[i + 1];
+      if (g > 0 && !units.some(x => x[0] === u)) units.push([u, g]);
+    }
+    byId.set(id, { id, name, per: [kc, p, c, f], units, drink: isDrink(name) });
+  }
+  const basics = d.basics.map(([name, aliases, id, unit, grams, cooked]) => {
+    const b = { name, aliases: aliases ? aliases.split(',').map(norm).filter(Boolean) : [], id, unit, grams, cooked: !!cooked, key: norm(name) };
+    basicOf.set(id, b);
+    return b;
+  });
+  for (const [name, def, ids] of d.families) {
+    const fam = { name, def, ids };
+    for (const id of ids) if (!famOf.has(id)) famOf.set(id, fam);
+  }
+  const all = [...byId.values()].map(f => ({ f, key: norm(f.name) }));
+  DB = { byId, basics, basicOf, famOf, all };
+  return DB;
+}
+
+export const foodById = id => DB.byId.get(id);
+export const nameOf = id => (DB.basicOf.get(id) || {}).name || (DB.byId.get(id) || {}).name || '';
+
+/* units shown for a food: grams (or ml for drinks) first, then its real units with their weight */
+export function unitsOf(id) {
+  const f = DB.byId.get(id);
+  return [[f.drink ? 'מ״ל' : 'גרם', 1], ...f.units];
+}
+export const isWeight = u => u === 'גרם' || u === 'מ״ל';
+
+/* ---------- search ---------- */
+export function search(q, limit = 8) {
+  const words = norm(q).split(' ').filter(Boolean);
+  const r = searchWords(words, limit);
+  if (r.length && r[0].rank < 3) return r;
+  /* plural: "ביצים" → "ביצ", "פיתות" → "פית"; an everyday name found this way comes first */
+  const stem = words.map(w => w.length > 3 ? w.replace(/(ים|ות)$/, '') : w);
+  const rs = searchWords(stem, limit);
+  return rs.length && rs[0].rank < 3 ? rs : r;
+}
+
+function searchWords(words, limit) {
+  if (!words.length) return [];
+  const exact = key => key === words.join(' ') || key.startsWith(words[0] + ' ');
+  const has = key => words.every(w => key.includes(w));
+  const starts = key => key.startsWith(words[0]);
+  const out = [], seen = new Set();
+  const push = (id, name, rank) => { if (!seen.has(id)) { seen.add(id); out.push({ id, name, rank }); } };
+  for (const b of DB.basics) {
+    if (exact(b.key) && has(b.key)) push(b.id, b.name, 0);
+    else if (starts(b.key) && has(b.key)) push(b.id, b.name, 0.5);
+    else if (b.aliases.some(a => a.startsWith(words[0]) && has(a))) push(b.id, b.name, 1);
+    else if (has(b.key) || b.aliases.some(has)) push(b.id, b.name, 2);
+  }
+  /* the rest of the database: each word must start a word ("פרג" finds פרגית, not אספרגוס) */
+  const atWord = key => words.every(w => key.startsWith(w) || key.includes(' ' + w) || key.includes(',' + w));
+  for (const { f, key } of DB.all) {
+    if (seen.has(f.id) || !atWord(key)) continue;
+    push(f.id, f.name, starts(key) ? 3 : 4);
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length).slice(0, limit);
+}
+
+/* other kinds of the same food, for "החלף סוג" */
+export function kindsOf(id) {
+  const fam = DB.famOf.get(id);
+  return fam ? fam.ids.filter(x => DB.byId.has(x)).map(x => ({ id: x, name: nameOf(x) })) : [];
+}
+
+/* ---------- items ---------- */
+function portion(id) {
+  const b = DB.basicOf.get(id), units = unitsOf(id);
+  if (b) {
+    if (isWeight(b.unit) || b.unit === 'גרם') return { u: units[0][0], q: b.grams || 100 };
+    if (units.some(x => x[0] === b.unit)) return { u: b.unit, q: 1 };
+  }
+  return units[1] ? { u: units[1][0], q: 1 } : { u: units[0][0], q: 100 };
+}
+
+export function makeItem(id, u, q) {
+  const f = DB.byId.get(id), units = unitsOf(id);
+  const p = u ? { u, q } : portion(id);
+  const unit = units.find(x => x[0] === p.u) || units[0];
+  return { id, n: nameOf(id), u: unit[0], gu: unit[1], q: p.q ?? (isWeight(unit[0]) ? 100 : 1), per: f.per.slice() };
+}
+
+export const gramsOf = it => it.q * it.gu;
+export const kcalOf = it => Math.round(gramsOf(it) * it.per[0] / 100);
+export const macroOf = (it, k) => gramsOf(it) * it.per[{ p: 1, c: 2, f: 3 }[k]] / 100;
+
+/* change the amount's unit, keeping about the same weight */
+export function setUnit(it, u) {
+  const unit = unitsOf(it.id).find(x => x[0] === u);
+  if (!unit) return it;
+  const g = gramsOf(it);
+  it.u = unit[0]; it.gu = unit[1];
+  it.q = isWeight(u) ? Math.max(5, Math.round(g / 5) * 5) : Math.max(0.5, Math.round(g / unit[1] * 2) / 2);
+  return it;
+}
+
+/* switch to another kind (white rice to brown rice); same unit if it exists, otherwise same weight */
+export function setKind(it, id) {
+  const units = unitsOf(id), g = gramsOf(it);
+  const same = units.find(x => x[0] === it.u);
+  const next = makeItem(id, same ? same[0] : units[0][0], same ? it.q : Math.round(g));
+  return Object.assign(it, next);
+}
+
+export const labelOf = it => isWeight(it.u)
+  ? `${fmtQ(it.q)} ${it.u}`
+  : `${it.q === 0.5 ? 'חצי' : fmtQ(it.q)} ${it.u} · ${Math.round(gramsOf(it))} ${DB.byId.get(it.id)?.drink ? 'מ״ל' : 'ג׳'}`;
+const fmtQ = q => Number.isInteger(q) ? String(q) : String(+q.toFixed(1));
+
+/* ---------- free text: "200 גרם פרגית, שתי פרוסות לחם וכוס חלב" ---------- */
+const NUMW = { 'חצי': .5, 'אחד': 1, 'אחת': 1, 'שני': 2, 'שתי': 2, 'שתיים': 2, 'שניים': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5, 'שש': 6, 'שישה': 6 };
+const PLURAL = { 'כפות הגשה': 'מנה', 'כף הגשה': 'מנה', 'כפות': 'כף', 'כפיות': 'כפית', 'כוסות': 'כוס', 'פרוסות': 'פרוסה', 'יחידות': 'יחידה', 'גביעים': 'גביע', 'מנות': 'מנה', 'קופסאות': 'קופסה', 'משולשים': 'משולש', 'פחיות': 'פחית', 'בקבוקים': 'בקבוק', 'שקיות': 'שקית' };
+const UNIT_WORDS = ['כפות הגשה', 'כף הגשה', 'גרם', 'ג', 'מל', 'מ״ל', 'כף', 'כפית', 'כוס', 'פרוסה', 'יחידה', 'גביע', 'מנה', 'קופסה', 'משולש', 'פחית', 'בקבוק', 'שקית', ...Object.keys(PLURAL)];
+
+export function parse(text) {
+  const segs = String(text).replace(/אכלתי|שתיתי|היום|בערך/g, ' ')
+    .split(/,|\n|\s+ו(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  for (const seg of segs) {
+    let s = ' ' + norm(seg) + ' ', q = null, uw = null;
+    const m = s.match(/(\d+(?:[.,]\d+)?)(?!\s*%|[.,\d])/);   /* "5%" is fat, not an amount */
+    if (m) { q = +m[1].replace(',', '.'); s = s.replace(m[0], ' '); }
+    else for (const w in NUMW) if (s.includes(' ' + w + ' ')) { q = NUMW[w]; s = s.replace(' ' + w + ' ', ' '); break; }
+    for (const w of UNIT_WORDS) if (s.includes(' ' + w + ' ')) { uw = PLURAL[w] === undefined ? w : PLURAL[w]; s = s.replace(' ' + w + ' ', ' '); break; }
+    const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
+    const hit = search(query, 1)[0];
+    if (!hit) { out.push({ unknown: true, text: seg.trim() }); continue; }
+    const units = unitsOf(hit.id);
+    let unit = null;
+    if (uw === 'ג' || uw === 'גרם' || uw === 'מל' || uw === 'מ״ל') unit = units[0][0];
+    else if (uw) {
+      const b = DB.basicOf.get(hit.id);
+      unit = (b && b.unit.startsWith(uw) && units.find(x => x[0] === b.unit)) ? b.unit : (units.find(x => x[0].startsWith(uw)) || [null])[0];
+    }
+    if (!unit && q != null && q >= 20) unit = units[0][0];        // "200 פרגית" means grams
+    const it = makeItem(hit.id, unit, unit ? q ?? (isWeight(unit) ? 100 : 1) : undefined);
+    if (!unit && q != null) it.q = q;
+    out.push(it);
+  }
+  return out;
+}

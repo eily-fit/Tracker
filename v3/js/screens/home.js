@@ -1,20 +1,64 @@
-/* Home: the calorie ring on top, "מה אכלת?" and today's meals. Food logging arrives in stage 2. */
-import { S } from '../state.js';
-import { header, ic, esc, N, fmt } from '../ui.js';
+/* Home: the calorie ring on top, "מה אכלת?" and the day's meals. */
+import { S, session, MEALS, openDay, isoOf, todayIso } from '../state.js';
+import { kcalOf, macroOf, labelOf } from '../food.js';
+import { header, ic, esc, N, fmt, addActions } from '../ui.js';
+import { openAdd, openEdit, removeItem } from './addfood.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-const MEALS = [['בוקר', '#f6b54a'], ['צהריים', '#9d8cff'], ['ערב', '#5fd0ff'], ['ביניים', '#ff7ab6']];
+const LOOK = { 'בוקר': ['sun', '#f5b14a'], 'צהריים': ['bowl', '#9d8cff'], 'ערב': ['moon', '#5fd0ff'], 'ביניים': ['cup', '#ff7ab6'] };
 const C = 2 * Math.PI * 50;
 
-const ring = (eat, goal) => `<div class="ring" style="width:100px;height:100px"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c5cff"/><stop offset="1" stop-color="#ff7ab6"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="#262133" stroke-width="12"/>${eat > 0 ? `<circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * Math.min(eat / goal, 1)).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg><div class="in"><b class="nums" style="font-size:22px">${fmt(Math.max(goal - eat, 0))}</b><span>${eat > goal ? 'עברת' : 'נשארו'}</span></div></div>`;
+const ring = (eat, goal) => `<div class="ring" style="width:100px;height:100px"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c5cff"/><stop offset="1" stop-color="#ff7ab6"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="#262133" stroke-width="12"/>${eat > 0 ? `<circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C * Math.min(eat / goal, 1)).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg><div class="in"><b class="nums" style="font-size:22px">${fmt(Math.abs(goal - eat))}</b><span>${eat > goal ? 'עברת' : 'נשארו'}</span></div></div>`;
 const mini = (v, g, color) => `<div class="ring" style="width:54px;height:54px;margin:0 auto 3px"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="#262133" stroke-width="13"/>${v > 0 ? `<circle cx="60" cy="60" r="50" fill="none" stroke="${color}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(C * Math.min(v / g, 1)).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg><div class="in"><b class="nums" style="font-size:13px">${v}</b></div></div>`;
 
-export function homeScreen() {
-  const d = new Date(), eat = 0;
-  return `${header(`יום ${DAYS[d.getDay()]}, ${N(d.getDate() + '.' + (d.getMonth() + 1))}`, S.name ? 'בוקר טוב, ' + esc(S.name) : 'בוקר טוב')}
-  <div class="hero"><div style="display:flex;align-items:center;gap:14px">${ring(eat, S.goal)}<div><div class="lbl" style="color:#c9c1e6">אכלת היום</div><div class="nums" style="font-size:28px;font-weight:800;line-height:1.1">${fmt(eat)}</div><div class="lbl" style="color:#c9c1e6">מתוך ${N(fmt(S.goal))}</div></div></div>
-  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px;color:#c9c1e6">${[['חלבון', 0, S.protein, '#9d8cff'], ['פחמימות', 0, 360, '#ff7ab6'], ['שומן', 0, 85, '#5fd0ff']].map(m => `<div>${mini(m[1], m[2], m[3])}${m[0]}</div>`).join('')}</div>
-  <div class="ask" style="margin-top:14px;opacity:.55"><span>מה אכלת?</span><span class="sm">${ic('mic')}</span></div></div>
-  ${MEALS.map(([m, c]) => `<div class="mealr"><span class="dot" style="background:${c}22;color:${c}">${ic('plus')}</span><b style="flex:1">${m}</b></div>`).join('')}
-  <div class="soon">הוספת אוכל מגיעה בשלב הבא.</div>`;
+/* carbs and fat targets follow the calories: protein as set, fat 25% of calories, carbs the rest */
+const targets = () => {
+  const fat = Math.round(S.goal * 0.25 / 9);
+  return { p: S.protein, f: fat, c: Math.max(0, Math.round((S.goal - S.protein * 4 - fat * 9) / 4)) };
+};
+
+function dayTitle(iso) {
+  const d = new Date(iso + 'T12:00:00'), t = todayIso();
+  const y = isoOf(new Date(Date.now() - 864e5));
+  const when = iso === t ? 'היום' : iso === y ? 'אתמול' : `יום ${DAYS[d.getDay()]}`;
+  return `${when}, ${N(d.getDate() + '.' + (d.getMonth() + 1))}`;
 }
+
+export function homeScreen() {
+  const day = session.day, all = MEALS.flatMap(m => day.meals[m]);
+  const eat = all.reduce((a, x) => a + kcalOf(x), 0);
+  const mac = k => Math.round(all.reduce((a, x) => a + macroOf(x, k), 0));
+  const T = targets(), isToday = day.iso === todayIso();
+  const nav = `<div style="display:flex;gap:6px"><button type="button" class="ib" data-a="dayPrev" aria-label="יום קודם">${ic('back')}</button>${isToday ? '' : `<button type="button" class="ib" data-a="dayNext" aria-label="יום הבא">${ic('next')}</button>`}</div>`;
+  return `${header(dayTitle(day.iso), isToday ? (S.name ? 'בוקר טוב, ' + esc(S.name) : 'בוקר טוב') : 'היומן של היום הזה', nav)}
+  <div class="hero"><div style="display:flex;align-items:center;gap:14px">${ring(eat, S.goal)}<div><div class="lbl" style="color:#c9c1e6">${isToday ? 'אכלת היום' : 'אכלת'}</div><div class="nums" style="font-size:28px;font-weight:800;line-height:1.1">${fmt(eat)}</div><div class="lbl" style="color:#c9c1e6">מתוך ${N(fmt(S.goal))}</div></div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center;font-size:12px;color:#c9c1e6">${[['חלבון', mac('p'), T.p, '#9d8cff'], ['פחמימות', mac('c'), T.c, '#ff7ab6'], ['שומן', mac('f'), T.f, '#5fd0ff']].map(m => `<div>${mini(m[1], m[2], m[3])}${m[0]}</div>`).join('')}</div>
+  <button class="ask" type="button" data-a="openAdd" style="margin-top:14px"><span>מה אכלת?</span><span class="sm">${ic('plus')}</span></button></div>
+  ${MEALS.map(m => mealRow(m, day.meals[m])).join('')}`;
+}
+
+function mealRow(m, items) {
+  const [icon, color] = LOOK[m], k = items.reduce((a, x) => a + kcalOf(x), 0), open = session.open === m;
+  return `<div class="mealr" style="flex-direction:column;align-items:stretch">
+    <div style="display:flex;align-items:center;gap:10px"><button type="button" class="mh2" data-a="openMeal" data-v="${m}" aria-expanded="${open}"><span class="dot" style="background:${color}22;color:${color}">${ic(icon)}</span><b>${m}</b>${items.length ? `<em class="nums">${fmt(k)}</em>` : ''}</button><button type="button" class="pl2" data-a="openAdd" data-v="${m}" aria-label="הוסף ל${m}">${ic('plus')}</button></div>
+    ${open && items.length ? `<div class="items2">${items.map((x, j) => `<div><button type="button" data-a="editItem" data-v="${m}|${j}" style="flex:1;background:none;border:0;text-align:right;padding:0"><span>${esc(x.n)}<small>${esc(labelOf(x))}</small></span></button><span style="display:flex;gap:10px;align-items:center">${N(fmt(kcalOf(x)))}<button type="button" class="ib sm3" data-a="delItem" data-v="${m}|${j}" aria-label="מחק">${ic('trash')}</button></span></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+const goDay = async n => {
+  const d = new Date(session.day.iso + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  const iso = isoOf(d);
+  if (iso > todayIso()) return;
+  await openDay(iso);
+  session.render();
+};
+
+addActions({
+  openAdd: v => openAdd(v),
+  openMeal: v => { session.open = session.open === v ? null : v; session.render(); },
+  editItem: v => { const [m, j] = v.split('|'); openEdit(m, +j); },
+  delItem: v => { const [m, j] = v.split('|'); removeItem(m, +j); },
+  dayPrev: () => goDay(-1),
+  dayNext: () => goDay(1)
+});

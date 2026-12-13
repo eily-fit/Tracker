@@ -1,6 +1,6 @@
 /* Settings. Stage 1: account, daily targets (to check that saving to the cloud works), sign out.
    The full settings and the admin area arrive in stage 5. */
-import { S, session, update } from '../state.js';
+import { S, session, update, flush } from '../state.js';
 import { logout } from '../cloud.js';
 import { VERSION } from '../config.js';
 import { header, ic, esc, stepper, fmt, addActions, toast } from '../ui.js';
@@ -29,5 +29,5 @@ export function bindSettings() {
 addActions({
   stGoal: v => { update({ goal: Math.min(6000, Math.max(1200, S.goal + +v)) }); session.render(); },
   stProt: v => { update({ protein: Math.min(300, Math.max(40, S.protein + +v)) }); session.render(); },
-  async stLogout() { await logout(); toast('התנתקת'); }
+  async stLogout() { await flush(); await logout(); toast('התנתקת'); }
 });

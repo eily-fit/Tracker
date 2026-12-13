@@ -17,7 +17,15 @@ const I = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   mic: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-  out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'
+  out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+  swap: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+  next: '<path d="m15 6-6 6 6 6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>',
+  bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0Z"/><path d="M8 11c0-3 1.5-5 4-6"/>',
+  moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/>',
+  cup: '<path d="M7 8h10l-1.2 12H8.2z"/><path d="M6 8h12M12 8l2-5"/>'
 };
 export const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k] || ''}</svg>`;
 
@@ -27,17 +35,19 @@ export const header = (small, big, right = '') =>
 export const stepper = (value, action, step) =>
   `<div class="stp"><button type="button" data-a="${action}" data-v="${-step}" aria-label="פחות">−</button><b class="nums">${value}</b><button type="button" data-a="${action}" data-v="${step}" aria-label="יותר">+</button></div>`;
 
-/* ---------- toast ---------- */
+/* ---------- toast (with an optional button, e.g. "החזר") ---------- */
 let toastTimer = null;
-export function toast(text) {
+export function toast(text, button) {
   document.querySelector('.toast2')?.remove();
   const el = document.createElement('div');
   el.className = 'toast2';
-  el.innerHTML = ic('check') + esc(text);
+  el.innerHTML = ic('check') + `<span style="flex:1">${esc(text)}</span>` +
+    (button ? `<button type="button" class="chip" data-a="${button.action}" data-v="${esc(button.value ?? '')}">${esc(button.label)}</button>` : '');
   $('#app').appendChild(el);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), 1800);
+  toastTimer = setTimeout(() => el.remove(), button ? 4000 : 1800);
 }
+export const hideToast = () => document.querySelector('.toast2')?.remove();
 
 /* ---------- actions: buttons say data-a="name" data-v="value" ---------- */
 const actions = {};
