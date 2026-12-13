@@ -89,7 +89,7 @@ function exPageSheet() {
   const n = G.exPage, x = exInfo(n), H = historyOf(n), b = bestOf(n);
   return {
     title: esc(n),
-    body: `<div class="lbl">${esc(x.g)} · ${esc(x.e)}</div>${hasFigure(n) ? `<button type="button" class="howto" data-a="exHowTo" data-v="${esc(n)}">${ic('play')} איך עושים</button>` : `<div class="lbl">${esc(x.i || '')}</div>`}
+    body: `<div style="display:flex;align-items:center;gap:10px"><div class="lbl" style="flex:1">${esc(x.g)} · ${esc(x.e)}</div>${hasFigure(n) ? `<button type="button" class="ib vid" data-a="exHowTo" data-v="${esc(n)}" aria-label="סרטון: איך עושים">${ic('video')}</button>` : ''}</div>${hasFigure(n) ? '' : `<div class="lbl">${esc(x.i || '')}</div>`}
     <div class="grid2"><div class="card" style="background:var(--card2);text-align:center"><div class="lbl">השיא שלך</div><b class="nums">${b ? esc(setText(b)) : '—'}</b></div><div class="card" style="background:var(--card2);text-align:center"><div class="lbl">פעם אחרונה</div><b class="nums">${H[0] ? short(H[0].date) : '—'}</b></div></div>
     ${H.length ? `<div class="lbl">ארבע הפעמים האחרונות</div><div class="card" style="background:var(--card2)">${H.slice(0, 4).map(h => `<div class="it"><div class="tx"><b class="nums">${short(h.date)}</b><small class="nums">${esc(h.sets.map(setText).join(' | '))}</small></div></div>`).join('')}</div>` : ''}`,
     foot: `<button class="btn v" type="button" data-a="exToWorkout" data-v="${esc(n)}">הוסף לאימון</button>`
