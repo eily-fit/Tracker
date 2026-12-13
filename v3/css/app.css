@@ -249,3 +249,4 @@ details.howto summary{cursor:pointer}
 
 .sheet h3 .back{margin-inline-end:4px}
 .hd .ib + div{min-width:0}
+#app .sheet>*{flex-shrink:0}

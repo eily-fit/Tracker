@@ -191,7 +191,7 @@ addActions({
     G.view = 'plan'; render(); $('#scr').scrollTop = 0;
   },
   planFolder: v => { G.plan.folder = v; render(); },
-  planAddEx: () => openPicker('plan', STYPES.find(t => t[0] === G.plan.folder)?.[3] || 'חזה'),
+  planAddEx: () => openPicker('plan', STYPES.find(t => t[0] === G.plan.folder)?.[3] || 'חזה', null, G.plan.folder),
   planMove: v => { const [j, d] = v.split('|').map(Number), a = G.plan.items, k = j + d; if (k >= 0 && k < a.length) { [a[j], a[k]] = [a[k], a[j]]; render(); } },
   planDel: v => { G.plan.items.splice(+v, 1); render(); },
   planSave: () => {

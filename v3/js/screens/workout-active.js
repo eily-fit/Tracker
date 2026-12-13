@@ -133,8 +133,10 @@ function musclePanel(A, c) {
 }
 
 /* ---------- picker (also used by the fixed-workout editor) ---------- */
-export function openPicker(forWhat, group, eq) {
-  G.pick = { for: forWhat, q: '', g: group || 'חזה', eq: normEquip(eq) };
+/* in a workout the list follows the muscle and equipment already chosen on the screen;
+   for a fixed workout only the muscles of its folder are offered */
+export function openPicker(forWhat, group, eq, folder) {
+  G.pick = { for: forWhat, q: '', g: group || 'חזה', eq: forWhat === 'plan' ? null : normEquip(eq), folder: folder || null };
   session.sheet = pickerSheet;
   render();
   if (forWhat === 'new') setTimeout(() => $('#exNew')?.focus(), 60);
@@ -142,17 +144,18 @@ export function openPicker(forWhat, group, eq) {
 
 const pickList = () => {
   const { q, g, eq } = G.pick, t = q.trim();
-  const L = exList().filter(x => t ? x.n.includes(t) : x.g === g && fitsEquip(x, eq));
+  const L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (!eq || fitsEquip(x, eq)));
   return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
 };
 
 function pickerSheet() {
   const P = G.pick;
+  const plan = P.for === 'plan', muscles = MUSCLES_OF[P.folder] || GROUPS;
+  const eqName = P.eq ? (EQUIP.find(e => e[0] === P.eq) || [])[1] : '';
   return {
-    title: 'בחר תרגיל',
+    title: plan ? 'בחר תרגיל' : `${P.g}${eqName ? ' · ' + eqName : ''}`,
     body: `<div class="inp"><span>${ic('search')}</span><input id="pickQ" value="${esc(P.q)}" placeholder="חפש תרגיל" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"></div>
-    <div class="chips">${GROUPS.map(g => `<button type="button" class="chip${P.g === g ? ' on' : ''}" data-a="pickGroup" data-v="${g}">${g}</button>`).join('')}</div>
-    <div class="seg">${EQUIP.map(([k, t]) => `<button type="button" class="${P.eq === k ? 'on' : ''}" data-a="pickEquip" data-v="${k}">${t}</button>`).join('')}</div>
+    ${plan && muscles.length > 1 ? `<div class="seg">${muscles.map(g => `<button type="button" class="${P.g === g ? 'on' : ''}" data-a="pickGroup" data-v="${g}">${g}</button>`).join('')}</div>` : ''}
     <div class="sug" id="pickList">${pickList()}</div>
     <div class="lbl">תרגיל חדש</div><div class="inp"><input id="exNew" placeholder="שם התרגיל" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"><button type="button" class="chip on" data-a="pickCustom">הוסף ל${esc(P.g)}</button></div>`
   };
@@ -250,7 +253,6 @@ addActions({
   wFinish: () => finishWorkout(),
   pickOpen: v => openPicker(v, S.active ? C().g : 'חזה', S.active ? C().eq : null),
   pickGroup: v => { G.pick.g = v; G.pick.q = ''; render(); },
-  pickEquip: v => { G.pick.eq = v; render(); },
   pickEx: v => pickExercise(v),
   pickCustom: () => {
     const n = ($('#exNew')?.value || '').trim();
