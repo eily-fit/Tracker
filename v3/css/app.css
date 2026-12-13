@@ -319,3 +319,11 @@ details.howto summary{cursor:pointer}
 .tr-n{font-size:12px;color:var(--vi);font-weight:700;margin-bottom:4px}
 .tr-b{display:flex;justify-content:space-between;gap:10px}.tr-b button{background:none;border:0;color:var(--mute);font:600 15px Heebo,sans-serif;min-height:42px;padding:0 10px;cursor:pointer}
 .tr-b .go{background:linear-gradient(90deg,var(--vi),var(--pk));color:#fff;border-radius:12px;padding:0 20px}
+
+/* home: the week */
+.wk-day{display:grid;grid-template-columns:64px 1fr 92px;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.wk-day:last-child{border-bottom:0}.wk-day:disabled{opacity:.4;cursor:default}
+.wk-day.today .wk-n b{color:var(--vi)}
+.wk-n b{display:block;font-size:15px}.wk-n small,.wk-v small{display:block;color:var(--mute);font-size:12px}
+.wk-bar{height:8px;border-radius:99px;background:#262133;overflow:hidden}.wk-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--vi),#b59cff)}
+.wk-v{text-align:end}.wk-v b{font-size:16px}

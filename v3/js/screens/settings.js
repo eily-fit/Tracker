@@ -20,7 +20,7 @@ const REQ_KINDS = ['מאכל חסר', 'תרגיל חסר', 'תקלה', 'רעיו
 
 const open = session.settingsOpen = session.settingsOpen || {};
 const A = session.admin = { members: null, reqs: null, state: 'idle' };   // admin lists, loaded when needed
-const isAdmin = () => session.user && session.user.admin && !S.asUser;
+const isAdmin = () => session.user && session.user.admin;
 const render = () => session.render();
 
 /* ---------- small building blocks ---------- */
@@ -153,9 +153,7 @@ async function loadAdmin() {
 }
 
 export const settingsScreen = () => {
-  const adminUser = session.user.admin;
   return `${header('FitPro', 'הגדרות')}
-  ${adminUser ? `<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>תראה כמו משתמש רגיל</b><div class="lbl">מסתיר את מה שרק המנהל רואה</div></div>${toggle(S.asUser, 'stAsUser', '', 'תראה כמו משתמש רגיל')}</div>` : ''}
   ${folder('food', 'אוכל ויעדים', 'קלוריות, חלבון, שעות ארוחות ויום חדש', foodFolder())}
   ${folder('train', 'אימונים', 'סוגים, תוכנית שבועית, מנוחה וצליל', trainFolder())}
   ${folder('prog', 'התקדמות', 'יום הצ׳ק־אין השבועי', progressFolder())}
@@ -281,7 +279,6 @@ addActions({
   stWelcome: () => openWelcome(),
   stTour: () => startTour(),
   stCiDay: v => { update({ ciDay: +v }); render(); },
-  stAsUser: () => { update({ asUser: !S.asUser }); render(); },
   async stLogout() { await flush(); Object.assign(A, { members: null, reqs: null, state: 'idle' }); await logout(); toast('התנתקת'); },
   /* requests */
   stReq: () => { req = { kind: REQ_KINDS[0], t: '' }; session.sheet = requestSheet; render(); },
