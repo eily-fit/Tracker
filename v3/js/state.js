@@ -1,7 +1,7 @@
 /* The signed-in user's data, and saving it to the cloud.
    Saved data: the profile (settings, plans, the workout in progress, recent foods, deleted items),
    one document per day of food, and one document per finished workout. */
-import { loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, isPermissionError } from './cloud.js';
+import { loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, loadPhotos, savePhoto, deletePhoto, isPermissionError } from './cloud.js';
 
 export const MEALS = ['בוקר', 'צהריים', 'ערב', 'ביניים'];
 
@@ -24,6 +24,11 @@ const DEFAULTS = {
   sound: 'chime',   // chime | beeps | voice | none
   phrase: '',       // said at the end of rest when sound is voice
   active: null,     // the workout in progress
+  /* progress */
+  weights: [],      // weigh-ins: { d: 'yyyy-mm-dd', kg }
+  mkeys: ['טבור'],  // the measurements you track (you add and remove them)
+  mshow: ['טבור'],  // which of them have a graph
+  measures: {},     // { טבור: [{ d, cm }] }
   createdAt: null
 };
 const TRASH_DAYS = 4;
@@ -34,7 +39,8 @@ export const session = {        // this run only (not saved)
   tab: 'home',
   sync: 'ok',                   // ok | saving | offline | denied
   day: null,                    // { iso, meals: { בוקר: [...] } }
-  workouts: []                  // finished workouts, all kinds
+  workouts: [],                 // finished workouts, all kinds
+  photos: null                  // progress photos, loaded the first time they are needed
 };
 
 let uid = null, listeners = [];
@@ -67,6 +73,7 @@ export function stopUser() {
   session.user = null;
   session.day = null;
   session.workouts = [];
+  session.photos = null;
   for (const k of Object.keys(S)) delete S[k];
 }
 
@@ -94,6 +101,25 @@ export function putWorkout(w) {
 export function dropWorkout(id) {
   session.workouts = session.workouts.filter(x => x.id !== id);
   queue('w:' + id, forUid => deleteWorkout(forUid, id));
+}
+
+/* ---------- progress photos ---------- */
+let photosLoading = null;
+export function getPhotos() {
+  if (session.photos) return Promise.resolve(session.photos);
+  photosLoading = photosLoading || loadPhotos(uid)
+    .then(list => { session.photos = list; return list; })
+    .catch(e => { session.photos = []; setSync(isPermissionError(e) ? 'denied' : 'offline'); return []; })
+    .finally(() => { photosLoading = null; });
+  return photosLoading;
+}
+export function addPhoto(p) {
+  session.photos = [...(session.photos || []), p];
+  queue('p:' + p.id, forUid => savePhoto(forUid, p));
+}
+export function removePhoto(id) {
+  session.photos = (session.photos || []).filter(p => p.id !== id);
+  queue('p:' + id, forUid => deletePhoto(forUid, id));
 }
 
 /* ---------- profile ---------- */

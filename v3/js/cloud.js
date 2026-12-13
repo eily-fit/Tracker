@@ -67,4 +67,13 @@ export async function loadWorkouts(uid) {
 export const saveWorkout = (uid, w) => F.setDoc(F.doc(db, DATA_ROOT, uid, 'workouts', w.id), w);
 export const deleteWorkout = (uid, id) => F.deleteDoc(F.doc(db, DATA_ROOT, uid, 'workouts', id));
 
+/* progress photos, made small in the phone first: fitpro3/{uid}/photos/{id} = { d, type, data } */
+const photosCol = uid => F.collection(db, DATA_ROOT, uid, 'photos');
+export async function loadPhotos(uid) {
+  const snap = await F.getDocs(photosCol(uid));
+  return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+}
+export const savePhoto = (uid, p) => F.setDoc(F.doc(db, DATA_ROOT, uid, 'photos', p.id), p);
+export const deletePhoto = (uid, id) => F.deleteDoc(F.doc(db, DATA_ROOT, uid, 'photos', id));
+
 export const isPermissionError = e => e && e.code === 'permission-denied';
