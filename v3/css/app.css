@@ -327,3 +327,14 @@ details.howto summary{cursor:pointer}
 .wk-n b{display:block;font-size:15px}.wk-n small,.wk-v small{display:block;color:var(--mute);font-size:12px}
 .wk-bar{height:8px;border-radius:99px;background:#262133;overflow:hidden}.wk-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--vi),#b59cff)}
 .wk-v{text-align:end}.wk-v b{font-size:16px}
+/* home: the week strip */
+.wstrip{display:flex;align-items:center;gap:4px;margin:-2px -6px 12px}
+.wstrip .ib{width:32px;height:32px;flex:none}
+.wdays{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:inherit;padding:4px 0;border-radius:14px;cursor:pointer;font:inherit}
+.wd small{font-size:11.5px;color:var(--mute)}
+.wd:disabled{opacity:.35;cursor:default}
+.wr{--p:0%;--c:#9d8cff;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--p),#2a2440 0)}
+.wr b{width:28px;height:28px;border-radius:50%;background:var(--ph);display:grid;place-items:center;font-size:13px}
+.wd.on{background:#231c3d}.wd.on .wr b{background:#231c3d;color:#fff}
+.wd.now small{color:var(--vi);font-weight:800}
