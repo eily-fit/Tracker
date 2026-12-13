@@ -14,11 +14,11 @@ export function autoMeal() {
   return h < m.b ? 'בוקר' : h < m.l ? 'צהריים' : h < m.d ? 'ערב' : 'ביניים';
 }
 
-export function openAdd(meal) {
+export function openAdd(meal, focus = true) {
   add = { step: 'type', text: '', items: [], meal: meal || autoMeal(), ed: 0, editing: null };
   session.sheet = addSheet;
   session.render();
-  setTimeout(() => $('#addq')?.focus(), 60);
+  if (focus) setTimeout(() => $('#addq')?.focus(), 60);
 }
 
 export function openEdit(meal, idx) {
@@ -27,7 +27,7 @@ export function openEdit(meal, idx) {
   session.render();
 }
 
-const close = () => { stopRec(); add = null; session.sheet = null; session.render(); };
+const close = () => { stopRec(true); add = null; session.sheet = null; session.render(); };
 const rerender = () => session.render();
 const totalK = items => items.reduce((a, x) => a + (x.unknown ? 0 : kcalOf(x)), 0);
 
@@ -59,7 +59,10 @@ function typeStep(a) {
 function toolsRow(a) {
   if (!serverOn()) return '';
   if (a.busy) return `<div class="ai-busy"><span class="spin"></span>${esc(a.busy)}</div>`;
-  const rec = a.rec === 'on';
+  if (a.rec === 'on') return `<div class="rec-card"><div class="rec-top"><span class="rec-dot"></span>מקליט… <span id="recT" class="nums">0:00</span></div>
+    <div class="lbl" style="text-align:center">תגיד מה אכלת, למשל: ״שתי ביצים, פרוסת לחם וקפה עם חלב״</div>
+    <button type="button" class="rec-done" data-a="adMic">סיימתי</button><button type="button" class="rec-x" data-a="adRecX">בטל</button></div>`;
+  const rec = false;
   return `<div class="ai-tools">
     <button type="button" class="ai-t${rec ? ' rec' : ''}" data-a="adMic">${ic(rec ? 'check' : 'mic')}<span>${rec ? 'סיימתי' : 'הקלט'}</span></button>
     <label class="ai-t">${ic('cam')}<span>צלם ארוחה</span><input id="adPhoto" type="file" accept="image/*" hidden></label>
@@ -83,8 +86,10 @@ function itemsStep(a) {
     title: `${a.meal} · ${N(fmt(totalK(a.items)))} קל׳`,
     body: `${mealChips(a)}<div class="card" style="background:var(--card2);padding:4px 14px">${a.items.map((x, j) => x.unknown
       ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button>${serverOn() ? `<button type="button" class="chip" data-a="adAiOne" data-v="${j}">${ic('star')}AI</button>` : ''}<button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
-      : `<button type="button" class="it" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:right" data-a="adEdit" data-v="${j}"><div class="tx"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : ''}</b><small>${esc(labelOf(x))}</small></div><em class="nums">${fmt(kcalOf(x))}</em></button>`).join('')}</div>
-    ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. לחץ על פריט כדי לתקן כמות.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
+      : `<div class="it" style="border-bottom:1px solid var(--line)"><div class="tx"><button type="button" data-a="adEdit" data-v="${j}" style="background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : ''}</b></button>
+          <div class="qrow"><button type="button" data-a="adQtyAt" data-v="${j}:-1" aria-label="פחות">−</button><span>${esc(labelOf(x))}</span><button type="button" data-a="adQtyAt" data-v="${j}:1" aria-label="יותר">+</button></div></div>
+          <em class="nums">${fmt(kcalOf(x))}</em></div>`).join('')}</div>
+    ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. מתקנים כמות עם − ו־+, או לוחצים על השם.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
     <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>`,
     foot: `<button type="button" class="btn v" data-a="adSave">שמור ל${a.meal}</button>`
   };
@@ -157,6 +162,23 @@ function saveToMeal() {
   toast(`נשמר ל${a.meal} · ${fmt(k)} קל׳`);
 }
 
+/* ---------- turning text into items: the food list first, the AI for whatever it didn't find ---------- */
+async function doParse() {
+  const text = (add.text || '').trim();
+  if (!text) { if (add.items.length) { add.step = 'items'; rerender(); } else toast('כתוב מה אכלת'); return; }
+  const got = parse(text), missing = got.filter(x => x.unknown);
+  add.items.push(...got.filter(x => !x.unknown));
+  add.text = '';
+  if (missing.length && serverOn()) {
+    add.step = 'type';
+    await busy('מחפש את מה שלא במאגר…', async () => {
+      try { takeAI(await call('food', { text: missing.map(x => x.text).join(', ') })); }
+      catch (e) { add.items.push(...missing); throw e; }
+    });
+  } else add.items.push(...missing);
+  if (add) { add.step = 'items'; rerender(); }
+}
+
 /* ---------- AI: text, photo, voice ---------- */
 async function busy(label, job) {
   add.busy = label; rerender();
@@ -178,25 +200,38 @@ async function startRec() {
   catch (_) { return toast('צריך לאשר גישה למיקרופון'); }
   const type = ['audio/mp4', 'audio/webm', 'audio/ogg'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
   const mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-  rec = { mr, chunks: [], timer: setTimeout(() => stopRec(), 30000) };
+  const t0 = Date.now();
+  rec = { mr, chunks: [], cancel: false, timer: setTimeout(() => stopRec(), 30000),
+    tick: setInterval(() => { const el = document.getElementById('recT'), s = Math.floor((Date.now() - t0) / 1000); if (el) el.textContent = `0:${String(s).padStart(2, '0')}`; }, 500) };
   mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
   mr.onstop = async () => {
     stream.getTracks().forEach(t => t.stop());
+    const cancelled = rec.cancel;
     const blob = new Blob(rec.chunks, { type: mr.mimeType || type || 'audio/mp4' });
     rec = null;
     if (!add) return;
     add.rec = '';
+    if (cancelled) { rerender(); return; }
     if (blob.size < 1500) { rerender(); return toast('ההקלטה קצרה מדי'); }
+    let heard = '';
     await busy('מתמלל…', async () => {
-      const { text } = await call('voice', { audio: await toBase64(blob), mime: blob.type });
-      add.text = (add.text ? add.text.trim() + ', ' : '') + text;
+      heard = (await call('voice', { audio: await toBase64(blob), mime: blob.type })).text;
     });
-    setTimeout(() => $('#addq')?.focus(), 60);
+    if (!add || !heard) return;
+    add.text = (add.text ? add.text.trim() + ', ' : '') + heard;
+    toast('שמעתי: ' + heard);
+    await doParse();
   };
   mr.start();
   add.rec = 'on'; rerender();
 }
-function stopRec() { if (rec) { clearTimeout(rec.timer); rec.mr.stop(); } }
+function stopRec(cancel) { if (rec) { rec.cancel = !!cancel; clearTimeout(rec.timer); clearInterval(rec.tick); if (rec.mr.state !== 'inactive') rec.mr.stop(); } }
+
+/* the mic on the home screen: open "what did you eat" already recording */
+export function openVoice() {
+  openAdd(null, false);
+  startRec();
+}
 
 document.addEventListener('change', async e => {
   if (!add || e.target.id !== 'adPhoto' || !e.target.files[0]) return;
@@ -205,6 +240,13 @@ document.addEventListener('change', async e => {
 });
 
 addActions({
+  adRecX: () => stopRec(true),
+  adQtyAt: v => {
+    const [j, d] = v.split(':').map(Number), x = add.items[j];
+    const w = isWeight(x.u), step = w ? (x.q >= 100 ? 10 : 5) : 0.5;
+    x.q = Math.max(w ? 5 : 0.5, +(x.q + d * step).toFixed(1));
+    rerender();
+  },
   adMic: () => { if (add.busy) return; add.rec === 'on' ? stopRec() : startRec(); },
   adAi: () => {
     const text = (add.text || '').trim();
@@ -217,14 +259,7 @@ addActions({
     busy('ה־AI מעריך…', async () => takeAI(await call('food', { text: x.text })));
   },
   adMeal: v => { add.meal = v; rerender(); },
-  adParse: () => {
-    const text = (add.text || '').trim();
-    if (!text) { if (add.items.length) { add.step = 'items'; rerender(); } else toast('כתוב מה אכלת'); return; }
-    add.items.push(...parse(text));
-    add.text = '';
-    add.step = 'items';
-    rerender();
-  },
+  adParse: () => doParse(),
   adPick: v => { add.items.push(makeItem(+v)); add.text = ''; add.step = 'items'; rerender(); },
   adRecent: v => { const r = S.recent[+v]; add.items.push(makeItem(r.id, r.u, r.q)); add.step = 'items'; rerender(); },
   adToItems: () => { add.step = 'items'; rerender(); },

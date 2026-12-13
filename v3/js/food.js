@@ -142,7 +142,9 @@ const UNIT_WORDS = ['כפות הגשה', 'כף הגשה', 'גרם', 'ג', 'מל'
 
 export function parse(text) {
   const segs = String(text).replace(/אכלתי|שתיתי|היום|בערך/g, ' ')
-    .split(/,|\n|\s+ו(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/).map(s => s.trim()).filter(Boolean);
+    .split(/,|\n|\.\s|\.$|\s+ו(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/)
+    .map(s => s.replace(/^[\s.!?;:״"'׳-]+|[\s.!?;:״"'׳-]+$/g, '').replace(/^ו(?=\d|שתי|שני|שלוש|ארבע|חמש|חצי|אחד|אחת|כוס|כפ|פרוס|קופס|גביע)/, '').trim())
+    .filter(s => /[א-ת\w]{2}/.test(s));      /* a lone "." from dictation is not a food */
   const out = [];
   for (const seg of segs) {
     let s = ' ' + norm(seg) + ' ', q = null, uw = null;

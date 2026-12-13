@@ -272,3 +272,17 @@ details.howto summary{cursor:pointer}
 .spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #9d8cff44;border-top-color:var(--vi);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ai-tag{font-size:10.5px;font-weight:800;color:#0b0b12;background:linear-gradient(90deg,#9d8cff,#f472b6);border-radius:6px;padding:1px 5px;vertical-align:middle}
+
+.ask .ask-t{flex:1;background:none;border:0;color:var(--mute);font:15.5px Heebo,sans-serif;text-align:start;min-height:44px;cursor:pointer}
+.ask button.sm{border:0;cursor:pointer}
+/* recording */
+.rec-card{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 14px;border-radius:18px;background:#2a1520;border:1px solid #ff6b6b66}
+.rec-dot{width:14px;height:14px;border-radius:50%;background:#ff5a5a;animation:recp 1.1s ease-in-out infinite}
+@keyframes recp{50%{transform:scale(1.5);opacity:.5}}
+.rec-top{display:flex;align-items:center;gap:10px;font-weight:700}
+.rec-done{width:100%;min-height:54px;border-radius:16px;border:0;background:#ff5a5a;color:#fff;font:800 17px Heebo,sans-serif;cursor:pointer}
+.rec-x{background:none;border:0;color:var(--mute);font:600 14px Heebo,sans-serif;cursor:pointer;min-height:36px}
+/* amount right in the list */
+.qrow{display:flex;align-items:center;gap:6px;margin-top:6px}
+.qrow button{width:30px;height:30px;border-radius:50%;border:1px solid #3a3350;background:var(--card);color:inherit;font:700 17px Heebo,sans-serif;display:grid;place-items:center;cursor:pointer}
+.qrow span{min-width:74px;text-align:center;font-size:14px;color:var(--mute)}
