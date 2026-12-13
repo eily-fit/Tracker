@@ -1,0 +1,66 @@
+/* Workouts: the exercise list, kinds of workout, and what can be learned from past workouts. */
+import { S, session } from '../state.js';
+
+export const GROUPS = ['חזה', 'גב', 'כתפיים', 'יד קדמית', 'יד אחורית', 'רגליים', 'בטן'];
+export const EQUIP = [['all', 'הכל'], ['מכונה', 'מכונות ומתקנים'], ['משקולות חופשיות', 'משקולות חופשיות'], ['משקל גוף', 'משקל גוף']];
+/* strength workout types = the folders of fixed workouts: [name, icon, muscles, first muscle tab] */
+export const STYPES = [['דחיפה', 'up', 'חזה, כתפיים, יד אחורית', 'חזה'], ['משיכה', 'down', 'גב, יד קדמית', 'גב'], ['רגליים', 'legs', 'ירכיים, ישבן, שוקיים', 'רגליים'], ['משולב', 'body', '', 'חזה'], ['אחר', 'dots', '', 'חזה']];
+export const KINDS = [['strength', 'כוח'], ['run', 'ריצה'], ['cardio', 'אירובי']];
+export const CARDIO = ['הליכון', 'אופניים', 'אליפטיקל', 'חתירה', 'מדרגות'];
+
+let LIB = [];
+export async function loadExercises() {
+  if (!LIB.length) LIB = (await (await fetch('data/exercises.json')).json()).filter(x => x.g !== 'אירובי');
+}
+export const exList = () => LIB.concat(S.customEx || []);
+export const exInfo = n => exList().find(x => x.n === n) || { n, g: '', e: '', i: '' };
+
+/* kinds that are switched on; what is off is hidden everywhere */
+export const kindsOn = () => KINDS.filter(([k]) => S.types[k]);
+export const shown = () => session.workouts.filter(w => S.types[w.kind]);
+export const strength = () => session.workouts.filter(w => w.kind === 'strength');
+
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const short = iso => { const [, m, d] = iso.split('-'); return `${+d}.${+m}`; };
+export const weekOf = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - d.getDay()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const fmtTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/* "14 × 7 + 10 × 4": a set with its sub-sets */
+export const setText = s => [s, ...(s.subs || [])].filter((x, i) => i === 0 || +x.r).map(x => `${x.w || 0} × ${x.r}`).join(' + ');
+
+/* every time an exercise was done, newest first */
+export function historyOf(ex) {
+  return strength().filter(w => w.items.some(it => it.ex === ex && it.sets.length))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(w => ({ date: w.date, sets: w.items.find(it => it.ex === ex).sets }));
+}
+export const lastOf = ex => historyOf(ex)[0] || null;
+
+/* a simple strength score to spot a new record: weight with a little credit for reps */
+export const score = s => (+s.w || 0) * (1 + (+s.r || 0) / 30);
+export function bestOf(ex) {
+  let best = null;
+  for (const w of strength()) for (const it of w.items) if (it.ex === ex) for (const s of it.sets) if (!best || score(s) > score(best)) best = s;
+  return best;
+}
+
+export const sidesFor = g => g === 'רגליים' ? ['שתי רגליים', 'רגל ימין', 'רגל שמאל'] : ['שתי ידיים', 'יד ימין', 'יד שמאל'];
+export const newSet = prev => ({ w: prev ? prev.w : '', r: '', rir: '', side: prev ? prev.side : '', note: '', subs: [], open: false });
+export const newCurrent = (g, eq) => ({ g: g || 'חזה', eq: eq || 'all', ex: '', sets: [newSet()], note: '' });
+
+/* the sets of an exercise start from last time's weights, or from the default number of sets */
+export function fillFromLast(c) {
+  const l = lastOf(c.ex);
+  const base = l ? l.sets : Array.from({ length: S.defSets || 3 }, () => ({}));
+  c.sets = base.map(x => { const s = newSet(); s.w = x.w || ''; s.side = x.side || ''; return s; });
+  if (!c.sets.length) c.sets = [newSet()];
+}
+
+/* after דחיפה comes משיכה, then רגליים, then דחיפה again */
+export function nextType() {
+  const last = strength().sort((a, b) => b.date.localeCompare(a.date))[0];
+  const order = ['דחיפה', 'משיכה', 'רגליים'];
+  const t = last && order.find(o => last.name.startsWith(o));
+  return t ? order[(order.indexOf(t) + 1) % 3] : 'דחיפה';
+}

@@ -1,6 +1,7 @@
 /* The signed-in user's data, and saving it to the cloud.
-   Two kinds of saved data: the profile (settings, recent foods, deleted items) and one document per day. */
-import { loadProfile, saveProfile, loadDay, saveDay, isPermissionError } from './cloud.js';
+   Saved data: the profile (settings, plans, the workout in progress, recent foods, deleted items),
+   one document per day of food, and one document per finished workout. */
+import { loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, isPermissionError } from './cloud.js';
 
 export const MEALS = ['בוקר', 'צהריים', 'ערב', 'ביניים'];
 
@@ -11,6 +12,18 @@ const DEFAULTS = {
   protein: 130,
   recent: [],       // last foods added: { id, u, q }
   trash: [],        // deleted items, kept 4 days: { iso, meal, item, at }
+  /* workouts */
+  types: { strength: true, run: false, cardio: false },   // what is off disappears everywhere
+  weekPlan: { strength: 3, run: 2, cardio: 2 },           // times a week
+  plans: {},        // fixed workouts: { name: { folder, items: [exercise names] } }
+  customEx: [],     // own exercises: { g, n, e, i }
+  restDef: 90,      // seconds
+  restEx: {},       // rest per exercise
+  autoRest: true,   // rest starts when you start typing a set
+  defSets: 3,       // sets ready for an exercise done for the first time
+  sound: 'chime',   // chime | beeps | voice | none
+  phrase: '',       // said at the end of rest when sound is voice
+  active: null,     // the workout in progress
   createdAt: null
 };
 const TRASH_DAYS = 4;
@@ -20,7 +33,8 @@ export const session = {        // this run only (not saved)
   user: null,
   tab: 'home',
   sync: 'ok',                   // ok | saving | offline | denied
-  day: null                     // { iso, meals: { בוקר: [...] } }
+  day: null,                    // { iso, meals: { בוקר: [...] } }
+  workouts: []                  // finished workouts, all kinds
 };
 
 let uid = null, listeners = [];
@@ -44,12 +58,15 @@ export async function startUser(user) {
   if (fresh.length !== S.trash.length) { S.trash = fresh; queue('profile'); }
   if (!saved && session.sync !== 'denied') { S.createdAt = new Date().toISOString(); queue('profile'); }
   await openDay(todayIso());
+  try { session.workouts = await loadWorkouts(uid); }
+  catch (e) { session.workouts = []; setSync(isPermissionError(e) ? 'denied' : 'offline'); }
 }
 
 export function stopUser() {
   uid = null;
   session.user = null;
   session.day = null;
+  session.workouts = [];
   for (const k of Object.keys(S)) delete S[k];
 }
 
@@ -66,27 +83,46 @@ export async function openDay(iso) {
 /* call after changing session.day */
 export const dayChanged = () => queue('day:' + session.day.iso);
 
+/* ---------- workouts ---------- */
+export function putWorkout(w) {
+  const i = session.workouts.findIndex(x => x.id === w.id);
+  if (i >= 0) session.workouts[i] = w; else session.workouts.push(w);
+  const copy = structuredClone(w);
+  queue('w:' + w.id, forUid => saveWorkout(forUid, copy));
+}
+
+export function dropWorkout(id) {
+  session.workouts = session.workouts.filter(x => x.id !== id);
+  queue('w:' + id, forUid => deleteWorkout(forUid, id));
+}
+
 /* ---------- profile ---------- */
 export function update(patch) {
   Object.assign(S, patch);
   queue('profile');
 }
 
+/* call after changing something inside S directly (for example the workout in progress) */
+export const profileChanged = () => queue('profile');
+
 /* ---------- saving: grouped, about a second after the last change ---------- */
 const pending = {};   // what -> { timer, run }
-function queue(what) {
+function queue(what, saveFn) {
   if (!uid) return;
   clearTimeout(pending[what]?.timer);
   setSync('saving');
   const forUid = uid;
-  const iso = what.startsWith('day:') ? what.slice(4) : null;
   /* the data is copied now, so switching days before the save never loses a change */
-  const data = iso ? { meals: structuredClone(session.day.meals) } : structuredClone(S);
+  if (!saveFn) {
+    const iso = what.startsWith('day:') ? what.slice(4) : null;
+    const data = iso ? { meals: structuredClone(session.day.meals) } : structuredClone(S);
+    saveFn = u => iso ? saveDay(u, iso, data) : saveProfile(u, data);
+  }
   const run = async () => {
     clearTimeout(pending[what]?.timer);
     delete pending[what];
     try {
-      await (iso ? saveDay(forUid, iso, data) : saveProfile(forUid, data));
+      await saveFn(forUid);
       if (!Object.keys(pending).length) setSync(navigator.onLine ? 'ok' : 'offline');
     } catch (e) {
       setSync(isPermissionError(e) ? 'denied' : 'offline');

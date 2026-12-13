@@ -3,6 +3,7 @@ import { onUser } from './cloud.js';
 import { S, session, startUser, stopUser, onSyncChange } from './state.js';
 import { $, ic, esc, addActions } from './ui.js';
 import { loadFoods } from './food.js';
+import { loadExercises } from './gym/model.js';
 import { loginScreen } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { workoutScreen } from './screens/workout.js';
@@ -52,7 +53,7 @@ addActions({
 onUser(async user => {
   if (!user) { stopUser(); render(); return; }
   $('#app').innerHTML = '<div class="boot">טוען…</div>';
-  try { await Promise.all([startUser(user), loadFoods()]); }
+  try { await Promise.all([startUser(user), loadFoods(), loadExercises()]); }
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   render();
 });

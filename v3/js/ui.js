@@ -7,6 +7,17 @@ export const N = v => `<span class="nums">${esc(v)}</span>`;
 export const fmt = n => Number(n).toLocaleString('en');
 
 const I = {
+  star: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  book: '<path d="M5 4h14v16H5z"/>',
+  up: '<path d="M5 4h14M12 20V8M7 13l5-5 5 5"/>',
+  down: '<path d="M5 20h14M12 4v12M7 11l5 5 5-5"/>',
+  legs: '<path d="M9 3c0 6-2 9-2 18M15 3c0 6 2 9 2 18M7 21h3M14 21h3"/>',
+  body: '<circle cx="12" cy="4.5" r="2"/><path d="M5 9h14M12 9v6M12 15l-4 6M12 15l4 6"/>',
+  dots: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
+  gym: '<path d="M4 10 12 4l8 6v10H4z"/><path d="M8 15h8M9 13v4M15 13v4"/>',
+  machine: '<path d="M7 3v18M7 5h4M7 9h6M7 13h4M17 8v13M14 21h6"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  play: '<path d="M8 5v14l11-7z"/>',
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   dumb: '<path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/>',
   chart: '<path d="M4 19h16M6 15l4-4 3 3 5-6"/><path d="M15 8h3v3"/>',

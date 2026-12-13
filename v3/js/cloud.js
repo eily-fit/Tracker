@@ -56,4 +56,15 @@ export async function loadDay(uid, iso) {
 
 export const saveDay = (uid, iso, data) => F.setDoc(dayDoc(uid, iso), data);
 
+/* one document per workout (strength, run or cardio): fitpro3/{uid}/workouts/{id} */
+const workoutsCol = uid => F.collection(db, DATA_ROOT, uid, 'workouts');
+
+export async function loadWorkouts(uid) {
+  const snap = await F.getDocs(workoutsCol(uid));
+  return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+}
+
+export const saveWorkout = (uid, w) => F.setDoc(F.doc(db, DATA_ROOT, uid, 'workouts', w.id), w);
+export const deleteWorkout = (uid, id) => F.deleteDoc(F.doc(db, DATA_ROOT, uid, 'workouts', id));
+
 export const isPermissionError = e => e && e.code === 'permission-denied';

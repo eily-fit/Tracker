@@ -1,0 +1,248 @@
+/* The workout in progress (kept in the profile as S.active, so it survives closing the app),
+   the exercise picker, the rest sheet and the summary at the end. */
+import { S, session, profileChanged, putWorkout } from '../state.js';
+import { $, esc, N, ic, addActions, toast } from '../ui.js';
+import { GROUPS, EQUIP, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime } from '../gym/model.js';
+import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds } from '../gym/rest.js';
+
+export const G = session.gym = session.gym || {};
+const W = () => S.active;
+const C = () => S.active.cur;
+const render = () => session.render();
+
+whenRestEnds(() => { if (session.sheet === restSheet) session.sheet = null; render(); });
+
+/* ---------- start / finish ---------- */
+export function startWorkout(name, date, plan, firstGroup, eq) {
+  wakeSound();
+  S.active = { id: null, name, date: date || isoToday(), plan: plan || null, done: [], cur: newCurrent(firstGroup, eq), edit: null };
+  const p = plan && S.plans[plan];
+  if (p && p.items[0]) { const c = C(); c.ex = p.items[0]; c.g = exInfo(c.ex).g || c.g; fillFromLast(c); }
+  profileChanged();
+  G.view = 'active';
+  session.tab = 'workout';
+}
+
+/* open a finished workout for editing */
+export function editWorkout(w) {
+  S.active = {
+    id: w.id, name: w.name, date: w.date, plan: null, edit: null, cur: newCurrent(),
+    done: w.items.map(it => ({ ex: it.ex, note: it.note || '', sets: it.sets.map(x => ({ ...newSet(), ...x, subs: [...(x.subs || [])] })) }))
+  };
+  profileChanged();
+  G.view = 'active';
+}
+
+function finishWorkout() {
+  const A = W(), c = A.cur;
+  if (c.ex && c.sets.some(s => +s.r > 0) && A.edit == null) saveExercise(true);
+  const items = A.done.map(it => ({
+    ex: it.ex, note: it.note || '',
+    sets: it.sets.filter(s => +s.r > 0).map(s => ({ w: s.w, r: s.r, rir: s.rir, side: s.side, note: s.note, subs: (s.subs || []).filter(x => +x.r > 0) }))
+  })).filter(it => it.sets.length);
+  const records = items.filter(it => { const b = bestOf(it.ex); const nb = it.sets.reduce((m, x) => score(x) > score(m) ? x : m, it.sets[0]); return b && score(nb) > score(b); }).map(it => it.ex);
+  const wasEdit = !!A.id;
+  stopRest();
+  S.active = null;
+  profileChanged();
+  if (!items.length) { G.view = 'home'; render(); toast('האימון בוטל, לא נרשם אף סט'); return; }
+  const w = { id: A.id || newId(), kind: 'strength', name: A.name, date: A.date, items };
+  putWorkout(w);
+  if (wasEdit) { G.view = 'workout:' + w.id; render(); toast('האימון עודכן'); return; }
+  G.view = 'home';
+  G.summary = { w, records };
+  session.sheet = summarySheet;
+  render();
+  if (records.length) setTimeout(confetti, 200);
+}
+
+function saveExercise(silent) {
+  const A = W(), c = A.cur;
+  if (!c.ex) { toast('בחר תרגיל קודם'); return false; }
+  if (!c.sets.some(s => +s.r > 0)) { toast('רשום חזרות לפחות בסט אחד'); return false; }
+  const item = { ex: c.ex, note: c.note, sets: c.sets.map(s => ({ ...s, subs: [...s.subs] })) };
+  if (A.edit != null) A.done[A.edit] = item; else A.done.push(item);
+  A.edit = null;
+  /* with a fixed workout, the next exercise not done yet comes up by itself */
+  const p = A.plan && S.plans[A.plan];
+  const next = p ? p.items.find(x => !A.done.some(d => d.ex === x)) || '' : '';
+  A.cur = newCurrent(next ? exInfo(next).g : c.g, c.eq);
+  if (next) { A.cur.ex = next; fillFromLast(A.cur); }
+  profileChanged();
+  if (!silent) { toast('התרגיל נשמר'); startRest(restFor(item.ex)); }
+  return true;
+}
+
+const confetti = () => {
+  const el = document.createElement('div');
+  el.className = 'conf';
+  el.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${['#9d8cff', '#ff7ab6', '#5fd0ff', '#6fe3b4'][i % 4]};animation-delay:${(i % 10) * .05}s"></i>`).join('');
+  $('#app').appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+};
+
+/* ---------- the screen ---------- */
+const restPill = () => `<button type="button" class="rpill" data-a="wRest" aria-label="מנוחה">${ic('clock')}<b class="nums" id="restSmall">${fmtTime(rest ? Math.max(rest.left, 0) : S.restDef)}</b></button>`;
+
+export function activeView() {
+  const A = W(), c = A.cur, info = c.ex ? exInfo(c.ex) : null, last = c.ex ? lastOf(c.ex) : null, sides = sidesFor(c.g);
+  const plan = A.plan && S.plans[A.plan];
+  return `<div class="hd"><button class="ib" type="button" data-a="gView" data-v="home" aria-label="חזרה">${ic('back')}</button><div style="flex:1"><small>${N(short(A.date))} · ${A.id ? 'עריכת אימון' : 'אימון פעיל'}</small><input id="wName" class="tin" value="${esc(A.name)}" aria-label="שם האימון"></div>${restPill()}</div>
+  ${plan ? `<div class="card"><div class="lbl">האימון הקבוע: ${esc(A.plan)}</div><div class="chips" style="margin-top:6px">${plan.items.map((x, j) => { const done = A.done.some(d => d.ex === x); return `<button type="button" class="chip${c.ex === x ? ' on' : ''}${done ? ' dn3' : ''}" data-a="wLoadEx" data-v="${esc(x)}">${done ? ic('check') : ''}${N((j + 1) + '.')} ${esc(x)}</button>`; }).join('')}</div></div>` : ''}
+  <div class="chips">${GROUPS.map(g => `<button type="button" class="chip${c.g === g ? ' on' : ''}" data-a="wGroup" data-v="${g}">${g}</button>`).join('')}</div>
+  <div class="chips">${EQUIP.map(([k, t]) => `<button type="button" class="chip${c.eq === k ? ' on' : ''}" data-a="wEquip" data-v="${k}">${t}</button>`).join('')}</div>
+  <div class="card">
+    <div class="lbl">תרגיל</div><div class="pickl"><button type="button" class="pickb" data-a="pickOpen" data-v="cur"><span>${c.ex ? esc(c.ex) : 'בחר תרגיל'}</span><span>▾</span></button><button type="button" class="ib" data-a="pickOpen" data-v="new" aria-label="תרגיל חדש">${ic('plus')}</button></div>
+    ${info ? `<details style="margin-top:8px"><summary class="lbl" style="cursor:pointer">${esc(info.e)} · הסבר</summary><div class="lbl" style="margin-top:6px">${esc(info.i || 'אין עדיין הסבר.')}</div></details>` : ''}
+    ${c.ex ? (last ? `<div class="last2"><div class="lbl">פעם קודמת, ${N(short(last.date))}</div>${last.sets.map((x, j) => `<div class="nums">${j + 1}: ${esc(setText(x))}</div>`).join('')}</div>` : '<div class="lbl" style="margin-top:8px">פעם ראשונה בתרגיל הזה</div>') : ''}
+    <div class="shead"><span>סט</span><span>משקל</span><span>חזרות</span><span>RIR</span><span></span></div>
+    ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="חזרות" aria-label="חזרות"><input data-set="${j}|rir" inputmode="numeric" value="${esc(s.rir)}" placeholder="RIR" aria-label="RIR"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
+      <div class="chips" style="margin-top:6px">${sides.map(o => `<button type="button" class="chip sm4${(s.side || sides[0]) === o ? ' on' : ''}" data-a="wSide" data-v="${j}|${o}">${o}</button>`).join('')}<button type="button" class="chip sm4${s.open ? ' on' : ''}" data-a="wNoteOpen" data-v="${j}">הערה / תת־סט</button></div>
+      ${s.open ? `<div class="subbox"><input data-set="${j}|note" value="${esc(s.note)}" placeholder="הערה לסט" class="subin"><div class="lbl">תת־סט: שינוי משקל בתוך הסט</div>${(s.subs.length ? s.subs : [{ w: '', r: '' }]).map((x, k) => `<div class="subg"><input data-sub="${j}|${k}|w" inputmode="decimal" value="${esc(x.w)}" placeholder="ק״ג" aria-label="משקל בתת־סט"><input data-sub="${j}|${k}|r" inputmode="numeric" value="${esc(x.r)}" placeholder="חזרות" aria-label="חזרות בתת־סט"></div>`).join('')}<button type="button" class="chip sm4" data-a="wAddSub" data-v="${j}">${ic('plus')} עוד תת־סט</button></div>` : ''}</div>`).join('')}
+    <div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-a="wAddSet" style="min-height:44px">${ic('plus')} הוסף סט</button><button type="button" class="btn" data-a="wAddSame" style="min-height:44px">${ic('plus')} סט עם אותו משקל</button></div>
+    <label class="fl" style="margin-top:8px"><span class="lbl">הערה לתרגיל</span><input id="wExNote" value="${esc(c.note)}" placeholder="לא חובה"></label>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px"><button class="btn v" type="button" data-a="wSaveEx">${A.edit != null ? 'עדכן תרגיל' : 'שמור תרגיל'}</button><button class="btn" type="button" data-a="wFinish">${A.id ? 'שמור שינויים' : 'סיים אימון'}</button></div>
+  </div>
+  ${A.done.length ? `<div class="lbl">נשמרו באימון הזה</div>${A.done.map((d, j) => `<button type="button" class="mealr" data-a="wEditDone" data-v="${j}"><div style="flex:1;text-align:start"><b style="display:block">${esc(d.ex)}</b><span class="lbl nums">${esc(d.sets.filter(s => +s.r > 0).map(setText).join(' | '))}</span></div><span class="chip">עריכה</span></button>`).join('')}` : ''}`;
+}
+
+/* ---------- picker (also used by the fixed-workout editor) ---------- */
+export function openPicker(forWhat, group, eq) {
+  G.pick = { for: forWhat, q: '', g: group || 'חזה', eq: eq || 'all' };
+  session.sheet = pickerSheet;
+  render();
+  if (forWhat === 'new') setTimeout(() => $('#exNew')?.focus(), 60);
+}
+
+const pickList = () => {
+  const { q, g, eq } = G.pick, t = q.trim();
+  const L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (eq === 'all' || x.e === eq));
+  return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
+};
+
+function pickerSheet() {
+  const P = G.pick;
+  return {
+    title: 'בחר תרגיל',
+    body: `<div class="inp"><span>${ic('search')}</span><input id="pickQ" value="${esc(P.q)}" placeholder="חפש תרגיל" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"></div>
+    <div class="chips">${GROUPS.map(g => `<button type="button" class="chip${P.g === g ? ' on' : ''}" data-a="pickGroup" data-v="${g}">${g}</button>`).join('')}</div>
+    <div class="chips">${EQUIP.map(([k, t]) => `<button type="button" class="chip${P.eq === k ? ' on' : ''}" data-a="pickEquip" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="sug" id="pickList">${pickList()}</div>
+    <div class="lbl">תרגיל חדש</div><div class="inp"><input id="exNew" placeholder="שם התרגיל" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"><button type="button" class="chip on" data-a="pickCustom">הוסף ל${esc(P.g)}</button></div>`
+  };
+}
+
+let onPick = null;   // set by the fixed-workout editor
+export const whenPicked = fn => { onPick = fn; };
+
+export function pickExercise(name) {
+  session.sheet = null;
+  if (G.pick.for === 'plan' && onPick) { onPick(name); render(); return; }
+  if (!S.active) startWorkout('אימון חופשי', isoToday(), null, exInfo(name).g);
+  const c = C();
+  c.ex = name; c.g = exInfo(name).g || c.g; fillFromLast(c);
+  W().edit = null;
+  profileChanged();
+  G.view = 'active'; session.tab = 'workout';
+  render();
+}
+
+/* ---------- rest sheet ---------- */
+function restSheet() {
+  const ex = S.active && C().ex;
+  return {
+    title: 'מנוחה',
+    body: `<div style="text-align:center"><div class="nums" id="restBig" style="font-size:56px;font-weight:800;line-height:1.1">${fmtTime(Math.max(rest ? rest.left : restFor(ex), 0))}</div><div class="lbl">${rest ? 'מתוך ' + fmtTime(rest.total) : 'מתחיל לבד כשרושמים תוצאה בסט'}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button class="btn" type="button" data-a="restAdj" data-v="-15">${N('−15')} שניות</button><button class="btn" type="button" data-a="restAdj" data-v="15">${N('+15')} שניות</button></div>
+    <div class="lbl">זמן קבוע ${ex ? 'ל' + esc(ex) : 'למנוחה'}</div><div class="chips">${[60, 90, 120, 150, 180, 240].map(t => `<button type="button" class="chip${restFor(ex) === t ? ' on' : ''}" data-a="restSet" data-v="${t}">${N(fmtTime(t))}</button>`).join('')}</div>`,
+    foot: `<div class="grid2"><button class="btn" type="button" data-a="restGo">התחל עכשיו</button><button class="btn" type="button" data-a="restSkip">דלג</button></div>`
+  };
+}
+
+function summarySheet() {
+  const { w, records } = G.summary, sets = w.items.reduce((a, b) => a + b.sets.length, 0);
+  return {
+    title: 'כל הכבוד, סיימת',
+    body: `<div style="text-align:center"><div style="font-size:26px;font-weight:800">${esc(w.name)}</div><div class="lbl">${N(w.items.length)} תרגילים · ${N(sets)} סטים</div></div>
+    ${records.length ? `<div class="hero" style="text-align:center">${ic('star')}<div style="font-weight:800">שיא חדש</div><div class="lbl" style="color:#c9c1e6">${esc(records.join(', '))}</div></div>` : ''}
+    <div class="lbl">האימון נשמר ביומן.</div>`,
+    foot: `<button class="btn v" type="button" data-a="closeSheet">סגור</button>`
+  };
+}
+
+/* ---------- typing: saved without redrawing; the first number typed in a set starts the rest ---------- */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'pickQ') { G.pick.q = t.value; $('#pickList').innerHTML = pickList(); return; }
+  if (!S.active) return;
+  if (t.id === 'wName') { S.active.name = t.value; profileChanged(); return; }
+  if (t.id === 'wExNote') { C().note = t.value; profileChanged(); return; }
+  if (t.dataset.set) {
+    const [j, f] = t.dataset.set.split('|'), s = C().sets[+j];
+    s[f] = t.value;
+    if ((f === 'r' || f === 'w') && t.value && !s.restStarted && C().ex && S.autoRest !== false) {
+      s.restStarted = true; wakeSound(); startRest(restFor(C().ex));
+    }
+    profileChanged();
+    return;
+  }
+  if (t.dataset.sub) {
+    const [j, k, f] = t.dataset.sub.split('|'), s = C().sets[+j];
+    while (s.subs.length <= +k) s.subs.push({ w: '', r: '' });
+    s.subs[+k][f] = t.value;
+    profileChanged();
+  }
+});
+
+/* ---------- actions ---------- */
+const autoRest = () => { if (!rest && C().ex && S.autoRest !== false) startRest(restFor(C().ex)); };
+const change = fn => v => { fn(v); profileChanged(); render(); };
+
+addActions({
+  wRest: () => { wakeSound(); session.sheet = restSheet; render(); },
+  wLoadEx: change(v => {
+    const A = W();
+    if (C().ex === v) return;
+    const d = A.done.findIndex(x => x.ex === v);
+    if (d >= 0) { loadDone(d); return; }
+    A.cur = newCurrent(exInfo(v).g, C().eq); A.cur.ex = v; fillFromLast(A.cur); A.edit = null;
+  }),
+  wGroup: change(v => { C().g = v; }),
+  wEquip: change(v => { C().eq = v; }),
+  wSide: change(v => { const [j, o] = v.split('|'); C().sets[+j].side = o; }),
+  wNoteOpen: change(v => { const s = C().sets[+v]; s.open = !s.open; if (s.open && !s.subs.length) s.subs.push({ w: '', r: '' }); }),
+  wAddSub: change(v => { C().sets[+v].subs.push({ w: '', r: '' }); }),
+  wDelSet: change(v => { const a = C().sets; if (a.length > 1) a.splice(+v, 1); }),
+  wAddSet: change(() => { C().sets.push(newSet()); autoRest(); }),
+  wAddSame: change(() => { const a = C().sets; a.push(newSet(a[a.length - 1])); autoRest(); }),
+  wSaveEx: () => { if (saveExercise(false)) render(); },
+  wEditDone: change(v => loadDone(+v)),
+  wFinish: () => finishWorkout(),
+  pickOpen: v => openPicker(v, S.active ? C().g : 'חזה', S.active ? C().eq : 'all'),
+  pickGroup: v => { G.pick.g = v; G.pick.q = ''; render(); },
+  pickEquip: v => { G.pick.eq = v; render(); },
+  pickEx: v => pickExercise(v),
+  pickCustom: () => {
+    const n = ($('#exNew')?.value || '').trim();
+    if (!n) { toast('כתוב שם לתרגיל'); return; }
+    if (!exList().some(x => x.n === n)) { S.customEx = [...(S.customEx || []), { g: G.pick.g, n, e: 'שלי', i: '' }]; profileChanged(); }
+    pickExercise(n);
+  },
+  restAdj: v => { if (rest) adjustRest(+v); else { S.restDef = Math.max(15, S.restDef + +v); profileChanged(); render(); } },
+  restSet: v => {
+    const ex = S.active && C().ex;
+    if (ex) S.restEx = { ...(S.restEx || {}), [ex]: +v }; else S.restDef = +v;
+    profileChanged();
+    if (rest) { rest.left = +v; rest.total = +v; }
+    toast(`נשמר: ${fmtTime(+v)}${ex ? ' ל' + ex : ''}`);
+    render();
+  },
+  restGo: () => { wakeSound(); startRest(S.active && C().ex ? restFor(C().ex) : S.restDef); session.sheet = null; render(); },
+  restSkip: () => { stopRest(); session.sheet = null; render(); }
+});
+
+function loadDone(i) {
+  const A = W(), d = A.done[i];
+  A.cur = { g: exInfo(d.ex).g || 'חזה', eq: 'all', ex: d.ex, note: d.note || '', sets: d.sets.map(s => ({ ...s, subs: [...(s.subs || [])], open: !!(s.note || (s.subs || []).length) })) };
+  A.edit = i;
+}

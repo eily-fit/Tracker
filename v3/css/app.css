@@ -186,6 +186,7 @@ details.card summary::-webkit-details-marker{display:none}
 .tlr b{display:block;font-size:15px}
 .tlr small{display:block;color:var(--mute);font-size:12.5px}
 .tlr.sel{background:#9d8cff1a;border-radius:12px;padding-inline:8px}
+.top3{display:flex;gap:8px;align-items:flex-start}
 .tbig{flex:1;display:flex;gap:6px}
 .tbig button{flex:1;border:1px solid #2f2842;background:var(--card);border-radius:18px;min-height:58px;font-size:18px;font-weight:800;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:8px}
 .tbig button.on{color:var(--ink);background:var(--card2)}
