@@ -36,11 +36,12 @@ function render() {
 }
 session.render = render;
 
-/* a sheet rising from the bottom: session.sheet is a function returning { title, body, foot } */
+/* a sheet rising from the bottom: session.sheet is a function returning { title, body, foot, back: [action, value] } */
 function sheetHTML() {
   if (!session.sheet) return '';
   const s = session.sheet();
-  return `<div class="veil" data-a="closeSheet"></div><div class="sheet" role="dialog" aria-label="${esc(String(s.title).replace(/<[^>]+>/g, ''))}"><div class="hnd"></div><h3><span>${s.title}</span><button type="button" class="ib" data-a="closeSheet" aria-label="סגור">${ic('x')}</button></h3>${s.body}${s.foot || ''}</div>`;
+  const back = s.back ? `<button type="button" class="ib back" data-a="${s.back[0]}" data-v="${s.back[1] ?? ''}" aria-label="חזרה">${ic('back')}</button>` : '';
+  return `<div class="veil" data-a="closeSheet"></div><div class="sheet" role="dialog" aria-label="${esc(String(s.title).replace(/<[^>]+>/g, ''))}"><div class="hnd"></div><h3>${back}<span style="flex:1">${s.title}</span><button type="button" class="ib" data-a="closeSheet" aria-label="סגור">${ic('x')}</button></h3>${s.body}${s.foot || ''}</div>`;
 }
 
 const syncLine = () => `<div class="sync ${session.sync === 'ok' || session.sync === 'saving' ? '' : session.sync === 'denied' ? 'err' : 'off'}" id="sync"><i></i>${SYNC_TEXT[session.sync]}</div>`;

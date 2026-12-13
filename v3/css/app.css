@@ -159,11 +159,11 @@ details.card summary::-webkit-details-marker{display:none}
 .seg{display:flex;gap:4px;background:var(--card);border-radius:14px;padding:4px;overflow-x:auto;scrollbar-width:none}
 .seg button{flex:1;border:0;background:none;border-radius:10px;min-height:38px;padding:0 10px;color:var(--mute);font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .seg button.on{background:var(--card2);color:var(--ink);font-weight:700}
-.dt-strength{background:var(--vi)}
-.dt-run{background:var(--sk)}
-.dt-cardio{background:#f5b14a}
-.dt-mine{background:var(--pk)}
-.dt-journal{background:var(--gd)}
+.dt.dt-strength{background:var(--vi)}
+.dt.dt-run{background:var(--sk)}
+.dt.dt-cardio{background:#f5b14a}
+.dt.dt-mine{background:var(--pk)}
+.dt.dt-journal{background:var(--gd)}
 .wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:var(--mute)}
 .fl{display:flex;flex-direction:column;gap:4px}
 .fl input{background:var(--card2);border:1px solid #3a3350;border-radius:12px;color:var(--ink);font:16px Heebo,sans-serif;padding:8px 10px;min-height:44px;width:100%;min-width:0;color-scheme:dark}
@@ -189,7 +189,7 @@ details.card summary::-webkit-details-marker{display:none}
 .top3{display:flex;gap:8px;align-items:flex-start}
 .tbig{flex:1;display:flex;gap:6px}
 .tbig button{flex:1;border:1px solid #2f2842;background:var(--card);border-radius:18px;min-height:58px;font-size:18px;font-weight:800;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:8px}
-.tbig button.on{color:var(--ink);background:var(--card2)}
+.tbig button.on{color:var(--ink);background:var(--card2);border-color:var(--vi)}
 .tsq{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute);font-size:12.5px}
 .tsq span{width:58px;height:58px;border-radius:18px;border:1px solid #2f2842;background:var(--card);display:grid;place-items:center;color:var(--ink)}
 .tsq.on span{border-color:var(--vi);color:var(--vi)}
@@ -246,3 +246,6 @@ details.howto summary{cursor:pointer}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--gd);display:inline-block}
 .sync.off i{background:#ffb04a}.sync.err i{background:#ff6b6b}
 .soon{border:1px dashed var(--line);border-radius:20px;padding:18px;color:var(--mute);text-align:center}
+
+.sheet h3 .back{margin-inline-end:4px}
+.hd .ib + div{min-width:0}

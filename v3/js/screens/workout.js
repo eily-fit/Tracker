@@ -4,8 +4,9 @@
    שלי: folders of your own fixed workouts, creating them, and the exercise list.
    יומן: a card per week → its workouts → one workout (view, edit, delete); "בחר כמה" to delete or move several. */
 import { S, session, profileChanged, putWorkout, dropWorkout } from '../state.js';
-import { $, esc, N, ic, header, addActions, toast } from '../ui.js';
+import { $, esc, N, ic, header, headerBack, addActions, toast } from '../ui.js';
 import { STYPES, KINDS, CARDIO, kindsOn, shown, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
+import { stopRest } from '../gym/rest.js';
 import { G, activeView, startWorkout, editWorkout, openPicker, whenPicked, pickExercise } from './workout-active.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
@@ -44,14 +45,20 @@ function weekStrip() {
 }
 
 function home() {
-  const t = tab();
-  return `${header(`יום ${DAYS[new Date().getDay()]}`, 'אימונים')}${topRow()}${weekStrip()}
+  const t = tab(), main = kindsOn()[0][0];
+  /* inside שלי or יומן there is always a way back to the main tab */
+  const head = t === 'mine' || t === 'journal'
+    ? headerBack(`יום ${DAYS[new Date().getDay()]}`, t === 'mine' ? 'שלי' : 'יומן', 'gTab', main)
+    : header(`יום ${DAYS[new Date().getDay()]}`, 'אימונים');
+  return `${head}${topRow()}${weekStrip()}
   ${t === 'strength' ? startCard() : t === 'run' ? runTab() : t === 'cardio' ? cardioTab() : t === 'mine' ? mineTab() : journalTab()}`;
 }
 
 /* ---------- כוח: start a workout ---------- */
 function startCard() {
-  if (S.active) return `<button type="button" class="hero" data-a="gView" data-v="active" style="border:0;width:100%;text-align:start;color:inherit"><div class="lbl" style="color:#c9c1e6">${S.active.id ? 'עריכת אימון' : 'אימון פעיל'}</div><div style="font-size:22px;font-weight:800">${esc(S.active.name)}</div><div class="lbl" style="color:#c9c1e6">${N(S.active.done.length)} תרגילים נשמרו · לחץ כדי לחזור</div></button>`;
+  if (S.active) return `<div class="hero"><div class="lbl" style="color:#c9c1e6">${S.active.id ? 'עריכת אימון' : 'אימון פעיל'}</div><div style="font-size:22px;font-weight:800">${esc(S.active.name)}</div><div class="lbl" style="color:#c9c1e6">${N(S.active.done.length)} תרגילים נשמרו</div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:12px"><button type="button" class="btn v" data-a="gView" data-v="active">חזור לאימון</button><button type="button" class="btn" data-a="gCancel">${S.active.id ? 'בטל עריכה' : 'בטל אימון'}</button></div></div>
+    <div class="lbl" style="text-align:center">כדי להתחיל אימון חדש, קודם מסיימים או מבטלים את זה.</div>`;
   const st = G.start, type = st.type || nextType();
   const eqOpts = st.place === 'home' ? [['משקולות חופשיות', 'dumb', 'משקולות'], ['משקל גוף', 'body', 'בלי ציוד']] : [['משקולות חופשיות', 'dumb', 'משקולות חופשיות'], ['מכונה', 'machine', 'מכונות ומתקנים']];
   return `<div class="card"><div class="t" style="font-size:20px">התחל אימון</div><div class="lbl">בוחרים סוג, מקום וציוד, ובוחרים תרגילים תוך כדי. אימון קבוע מתחילים מתוך "שלי".</div>
@@ -174,6 +181,8 @@ addActions({
     render(); $('#scr').scrollTop = 0;
   },
   gFolder: v => { G.folder = v; render(); },
+  gCancel: () => toast(S.active.id ? 'לבטל את השינויים באימון?' : 'לבטל את האימון? מה שרשמת בו יימחק', { action: 'gCancelYes', label: 'כן, בטל' }),
+  gCancelYes: () => { stopRest(); S.active = null; profileChanged(); G.view = 'home'; render(); toast('בוטל'); },
   exPage: v => { G.exPage = v; session.sheet = exPageSheet; render(); },
   exToWorkout: v => pickExercise(v),
   planEdit: v => {

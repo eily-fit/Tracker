@@ -2,7 +2,7 @@
    type → (split into items) → items → edit one item → (change kind) → save to a meal.
    The same sheet edits an item that is already saved (opened from the home screen). */
 import { S, session, MEALS, update, dayChanged } from '../state.js';
-import { search, parse, makeItem, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById } from '../food.js';
+import { search, parse, makeItem, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate } from '../food.js';
 import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 
 let add = null;   // { step, text, items, meal, ed, editing: {meal, idx} | null }
@@ -65,6 +65,7 @@ function sugHTML(text) {
 
 function itemsStep(a) {
   return {
+    back: ['adMore'],
     title: `${a.meal} · ${N(fmt(totalK(a.items)))} קל׳`,
     body: `${mealChips(a)}<div class="card" style="background:var(--card2);padding:4px 14px">${a.items.map((x, j) => x.unknown
       ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button><button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
@@ -78,11 +79,12 @@ function editStep(a) {
   const x = a.items[a.ed], units = unitsOf(x.id), kinds = kindsOf(x.id), w = isWeight(x.u);
   const drink = foodById(x.id)?.drink;
   return {
+    back: a.editing ? null : ['adToItems'],
     title: esc(x.n),
     body: `${kinds.length > 1 ? `<div class="card" style="background:var(--card2);display:flex;align-items:center;gap:10px"><div style="flex:1"><div class="lbl">סוג</div><b>${esc(x.n)}</b></div><button type="button" class="chip" data-a="adKinds">${ic('swap')}החלף סוג</button></div>` : ''}
     <div class="lbl">כמה?</div>
     <div class="stp" style="justify-content:center"><button type="button" data-a="adQty" data-v="${w ? -10 : -0.5}" aria-label="פחות">−</button><input id="adq" type="number" inputmode="decimal" value="${x.q}" aria-label="כמות" style="width:84px;text-align:center;background:none;border:0;color:inherit;font:700 20px Heebo,sans-serif"><button type="button" data-a="adQty" data-v="${w ? 10 : 0.5}" aria-label="יותר">+</button></div>
-    <div class="chips">${units.map(([u, g]) => `<button type="button" class="chip${x.u === u ? ' on' : ''}" data-a="adUnit" data-v="${esc(u)}">${esc(isWeight(u) ? u : `${u} · ${g} ${drink ? 'מ״ל' : 'ג׳'}`)}</button>`).join('')}</div>
+    <div class="chips">${units.map(([u, g]) => `<button type="button" class="chip${x.u === u ? ' on' : ''}" data-a="adUnit" data-v="${esc(u)}">${esc(isWeight(u) ? u : `${isolate(u)} · ${g} ${drink ? 'מ״ל' : 'ג׳'}`)}</button>`).join('')}</div>
     <div class="lbl" style="text-align:center">${w ? '' : `בסך הכל ${N(fmt(Math.round(gramsOf(x))))} ${drink ? 'מ״ל' : 'גרם'} · `}${N(Math.round(macroOf(x, 'p')))} גרם חלבון</div>
     <div class="card" style="background:var(--card2);text-align:center"><b class="nums" style="font-size:28px">${fmt(kcalOf(x))}</b><div class="lbl">קלוריות</div></div>`,
     foot: `<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" type="button" data-a="adDelEd" aria-label="מחק">${ic('trash')}</button><button class="btn v" type="button" data-a="adEdDone">${a.editing ? 'שמור' : 'עדכן'}</button></div>`
@@ -92,6 +94,7 @@ function editStep(a) {
 function kindStep(a) {
   const x = a.items[a.ed];
   return {
+    back: ['adKindBack'],
     title: 'החלף סוג',
     body: `<div class="inp"><span>${ic('search')}</span><input id="kq" placeholder="חפש סוג" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:40px"></div>
     <div id="kres" class="sug">${kindList(x, '')}</div>`,

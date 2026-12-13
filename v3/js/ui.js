@@ -8,7 +8,7 @@ export const fmt = n => Number(n).toLocaleString('en');
 
 const I = {
   star: '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
-  book: '<path d="M5 4h14v16H5z"/>',
+  book: '<path d="M4 5.5C6.5 4 9.5 4 12 5.5v14C9.5 18 6.5 18 4 19.5z"/><path d="M20 5.5C17.5 4 14.5 4 12 5.5v14c2.5-1.5 5.5-1.5 8 0z"/>',
   up: '<path d="M5 4h14M12 20V8M7 13l5-5 5 5"/>',
   down: '<path d="M5 20h14M12 4v12M7 11l5 5 5-5"/>',
   legs: '<path d="M9 3c0 6-2 9-2 18M15 3c0 6 2 9 2 18M7 21h3M14 21h3"/>',
@@ -42,6 +42,10 @@ export const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${
 
 export const header = (small, big, right = '') =>
   `<div class="hd"><div style="flex:1"><small>${small}</small><strong>${big}</strong></div>${right}</div>`;
+
+/* a header with a back button on the right (where a back button sits in Hebrew) */
+export const headerBack = (small, big, action, value = '', right = '') =>
+  `<div class="hd"><button class="ib" type="button" data-a="${action}" data-v="${value}" aria-label="חזרה">${ic('back')}</button><div style="flex:1"><small>${small}</small><strong>${big}</strong></div>${right}</div>`;
 
 export const stepper = (value, action, step) =>
   `<div class="stp"><button type="button" data-a="${action}" data-v="${-step}" aria-label="פחות">−</button><b class="nums">${value}</b><button type="button" data-a="${action}" data-v="${step}" aria-label="יותר">+</button></div>`;
