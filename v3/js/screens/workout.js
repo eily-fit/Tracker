@@ -7,6 +7,7 @@ import { S, session, profileChanged, putWorkout, dropWorkout } from '../state.js
 import { $, esc, N, ic, header, headerBack, addActions, toast } from '../ui.js';
 import { STYPES, KINDS, CARDIO, kindsOn, shown, volumeParts, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
 import { stopRest } from '../gym/rest.js';
+import { hasFigure, openFigure } from '../gym/figures.js';
 import { G, activeView, startWorkout, editWorkout, openPicker, whenPicked, pickExercise } from './workout-active.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
@@ -88,7 +89,7 @@ function exPageSheet() {
   const n = G.exPage, x = exInfo(n), H = historyOf(n), b = bestOf(n);
   return {
     title: esc(n),
-    body: `<div class="lbl">${esc(x.g)} · ${esc(x.e)}</div><div class="lbl">${esc(x.i || '')}</div>
+    body: `<div class="lbl">${esc(x.g)} · ${esc(x.e)}</div>${hasFigure(n) ? `<button type="button" class="howto" data-a="exHowTo" data-v="${esc(n)}">${ic('play')} איך עושים</button>` : `<div class="lbl">${esc(x.i || '')}</div>`}
     <div class="grid2"><div class="card" style="background:var(--card2);text-align:center"><div class="lbl">השיא שלך</div><b class="nums">${b ? esc(setText(b)) : '—'}</b></div><div class="card" style="background:var(--card2);text-align:center"><div class="lbl">פעם אחרונה</div><b class="nums">${H[0] ? short(H[0].date) : '—'}</b></div></div>
     ${H.length ? `<div class="lbl">ארבע הפעמים האחרונות</div><div class="card" style="background:var(--card2)">${H.slice(0, 4).map(h => `<div class="it"><div class="tx"><b class="nums">${short(h.date)}</b><small class="nums">${esc(h.sets.map(setText).join(' | '))}</small></div></div>`).join('')}</div>` : ''}`,
     foot: `<button class="btn v" type="button" data-a="exToWorkout" data-v="${esc(n)}">הוסף לאימון</button>`
@@ -185,6 +186,7 @@ addActions({
   gCancelYes: () => { stopRest(); S.active = null; profileChanged(); G.view = 'home'; render(); toast('בוטל'); },
   exPage: v => { G.exPage = v; session.sheet = exPageSheet; render(); },
   exToWorkout: v => pickExercise(v),
+  exHowTo: v => openFigure(v, ['exPage', v]),
   planEdit: v => {
     const p = v && S.plans[v];
     G.plan = { orig: v || '', name: v || '', folder: p ? p.folder : (G.folder || 'דחיפה'), items: p ? [...p.items] : [] };

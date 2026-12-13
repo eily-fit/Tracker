@@ -3,6 +3,7 @@
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
 import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime } from '../gym/model.js';
+import { hasFigure, openFigure } from '../gym/figures.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds } from '../gym/rest.js';
 
 export const G = session.gym = session.gym || {};
@@ -102,7 +103,7 @@ export function activeView() {
   ${musclePanel(A, c)}
   <div class="card">
     <div class="lbl">תרגיל</div><div class="pickl"><button type="button" class="pickb" data-a="pickOpen" data-v="cur"><span>${c.ex ? esc(c.ex) : 'בחר תרגיל'}</span><span>▾</span></button><button type="button" class="ib" data-a="pickOpen" data-v="new" aria-label="תרגיל חדש">${ic('plus')}</button></div>
-    ${info ? `<details style="margin-top:8px"><summary class="lbl" style="cursor:pointer">${esc(info.e)} · הסבר</summary><div class="lbl" style="margin-top:6px">${esc(info.i || 'אין עדיין הסבר.')}</div></details>` : ''}
+    ${info ? (hasFigure(c.ex) ? `<button type="button" class="howto" data-a="wHowTo">${ic('play')} איך עושים · ${esc(info.e)}</button>` : `<div class="lbl" style="margin-top:8px">${esc(info.e)}${info.i ? ' · ' + esc(info.i) : ''}</div>`) : ''}
     ${c.ex ? (last ? `<div class="last2"><div class="lbl">פעם קודמת, ${N(short(last.date))}</div>${last.sets.map((x, j) => `<div class="nums">${j + 1}: ${esc(setText(x))}</div>`).join('')}</div>` : '<div class="lbl" style="margin-top:8px">פעם ראשונה בתרגיל הזה</div>') : ''}
     <div class="shead"><span>סט</span><span>משקל</span><span>חזרות</span><span></span></div>
     ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="חזרות" aria-label="חזרות"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
@@ -231,6 +232,7 @@ const autoRest = () => { if (!rest && C().ex && S.autoRest !== false) startRest(
 const change = fn => v => { fn(v); profileChanged(); render(); };
 
 addActions({
+  wHowTo: () => openFigure(C().ex),
   wRest: () => { wakeSound(); session.sheet = restSheet; render(); },
   wLoadEx: change(v => {
     const A = W();
