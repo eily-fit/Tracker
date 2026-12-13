@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime } from '../gym/model.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds } from '../gym/rest.js';
 
 export const G = session.gym = session.gym || {};
@@ -13,9 +13,10 @@ const render = () => session.render();
 whenRestEnds(() => { if (session.sheet === restSheet) session.sheet = null; render(); });
 
 /* ---------- start / finish ---------- */
-export function startWorkout(name, date, plan, firstGroup, eq) {
+/* type: דחיפה / משיכה / רגליים … decides which muscles show first */
+export function startWorkout(name, date, plan, firstGroup, eq, type) {
   wakeSound();
-  S.active = { id: null, name, date: date || isoToday(), plan: plan || null, done: [], cur: newCurrent(firstGroup, eq), edit: null };
+  S.active = { id: null, name, type: type || null, date: date || isoToday(), plan: plan || null, done: [], cur: newCurrent(firstGroup, eq), edit: null };
   const p = plan && S.plans[plan];
   if (p && p.items[0]) { const c = C(); c.ex = p.items[0]; c.g = exInfo(c.ex).g || c.g; fillFromLast(c); }
   profileChanged();
@@ -89,8 +90,7 @@ export function activeView() {
   const plan = A.plan && S.plans[A.plan];
   return `<div class="hd"><button class="ib" type="button" data-a="gView" data-v="home" aria-label="חזרה">${ic('back')}</button><div style="flex:1"><small>${N(short(A.date))} · ${A.id ? 'עריכת אימון' : 'אימון פעיל'}</small><input id="wName" class="tin" value="${esc(A.name)}" aria-label="שם האימון"></div>${restPill()}</div>
   ${plan ? `<div class="card"><div class="lbl">האימון הקבוע: ${esc(A.plan)}</div><div class="chips" style="margin-top:6px">${plan.items.map((x, j) => { const done = A.done.some(d => d.ex === x); return `<button type="button" class="chip${c.ex === x ? ' on' : ''}${done ? ' dn3' : ''}" data-a="wLoadEx" data-v="${esc(x)}">${done ? ic('check') : ''}${N((j + 1) + '.')} ${esc(x)}</button>`; }).join('')}</div></div>` : ''}
-  <div class="chips">${GROUPS.map(g => `<button type="button" class="chip${c.g === g ? ' on' : ''}" data-a="wGroup" data-v="${g}">${g}</button>`).join('')}</div>
-  <div class="chips">${EQUIP.map(([k, t]) => `<button type="button" class="chip${c.eq === k ? ' on' : ''}" data-a="wEquip" data-v="${k}">${t}</button>`).join('')}</div>
+  ${musclePanel(A, c)}
   <div class="card">
     <div class="lbl">תרגיל</div><div class="pickl"><button type="button" class="pickb" data-a="pickOpen" data-v="cur"><span>${c.ex ? esc(c.ex) : 'בחר תרגיל'}</span><span>▾</span></button><button type="button" class="ib" data-a="pickOpen" data-v="new" aria-label="תרגיל חדש">${ic('plus')}</button></div>
     ${info ? `<details style="margin-top:8px"><summary class="lbl" style="cursor:pointer">${esc(info.e)} · הסבר</summary><div class="lbl" style="margin-top:6px">${esc(info.i || 'אין עדיין הסבר.')}</div></details>` : ''}
@@ -104,6 +104,23 @@ export function activeView() {
     <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px"><button class="btn v" type="button" data-a="wSaveEx">${A.edit != null ? 'עדכן תרגיל' : 'שמור תרגיל'}</button><button class="btn" type="button" data-a="wFinish">${A.id ? 'שמור שינויים' : 'סיים אימון'}</button></div>
   </div>
   ${A.done.length ? `<div class="lbl">נשמרו באימון הזה</div>${A.done.map((d, j) => `<button type="button" class="mealr" data-a="wEditDone" data-v="${j}"><div style="flex:1;text-align:start"><b style="display:block">${esc(d.ex)}</b><span class="lbl nums">${esc(d.sets.filter(s => +s.r > 0).map(setText).join(' | '))}</span></div><span class="chip">עריכה</span></button>`).join('')}` : ''}`;
+}
+
+/* muscles of this workout's type first, the rest under "עוד"; equipment below, all in one box */
+function musclePanel(A, c) {
+  /* a workout started before types were kept: take the type from its name ("דחיפה · ...") */
+  const type = A.type || Object.keys(MUSCLES_OF).find(t => A.name.startsWith(t));
+  const main = MUSCLES_OF[type] || GROUPS;
+  const first = main.includes(c.g) ? main : [...main, c.g];
+  const rest = GROUPS.filter(g => !first.includes(g));
+  const btn = g => `<button type="button" class="${c.g === g ? 'on' : ''}" data-a="wGroup" data-v="${g}">${g}</button>`;
+  return `<div class="card" style="padding:12px">
+    <div class="lbl" style="margin-bottom:6px">שריר</div>
+    <div class="seg">${first.map(btn).join('')}${rest.length ? `<button type="button" data-a="wMoreMuscles" aria-expanded="${!!G.moreMuscles}">${G.moreMuscles ? 'פחות ▴' : 'עוד ▾'}</button>` : ''}</div>
+    ${G.moreMuscles && rest.length ? `<div class="seg" style="margin-top:6px">${rest.map(btn).join('')}</div>` : ''}
+    <div class="lbl" style="margin:10px 0 6px">ציוד</div>
+    <div class="seg">${EQUIP.map(([k, t]) => `<button type="button" class="${c.eq === k ? 'on' : ''}" data-a="wEquip" data-v="${k}">${k === 'מכונה' ? 'מכונות' : k === 'משקולות חופשיות' ? 'משקולות' : t}</button>`).join('')}</div>
+  </div>`;
 }
 
 /* ---------- picker (also used by the fixed-workout editor) ---------- */
@@ -207,7 +224,8 @@ addActions({
     if (d >= 0) { loadDone(d); return; }
     A.cur = newCurrent(exInfo(v).g, C().eq); A.cur.ex = v; fillFromLast(A.cur); A.edit = null;
   }),
-  wGroup: change(v => { C().g = v; }),
+  wGroup: change(v => { C().g = v; G.moreMuscles = false; }),
+  wMoreMuscles: () => { G.moreMuscles = !G.moreMuscles; render(); },
   wEquip: change(v => { C().eq = v; }),
   wSide: change(v => { const [j, o] = v.split('|'); C().sets[+j].side = o; }),
   wNoteOpen: change(v => { const s = C().sets[+v]; s.open = !s.open; if (s.open && !s.subs.length) s.subs.push({ w: '', r: '' }); }),

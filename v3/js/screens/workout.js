@@ -170,7 +170,7 @@ addActions({
   gStart: () => {
     const type = G.start.type || nextType(), suffix = ($('#wSuffix')?.value || '').trim(), date = $('#wDate')?.value || isoToday();
     const T = STYPES.find(x => x[0] === type), eq = G.start.eq;
-    startWorkout(type + (suffix ? ' · ' + suffix : ''), date, null, T ? T[3] : 'חזה', eq.length === 1 ? eq[0] : 'all');
+    startWorkout(type + (suffix ? ' · ' + suffix : ''), date, null, T ? T[3] : 'חזה', eq.length === 1 ? eq[0] : 'all', type);
     render(); $('#scr').scrollTop = 0;
   },
   gFolder: v => { G.folder = v; render(); },
@@ -205,7 +205,7 @@ addActions({
   planStart: v => {
     if (S.active) { toast('יש כבר אימון פעיל'); G.view = 'active'; render(); return; }
     const p = S.plans[v], T = STYPES.find(t => t[0] === p.folder);
-    startWorkout(v, isoToday(), v, T ? T[3] : 'חזה');
+    startWorkout(v, isoToday(), v, T ? T[3] : 'חזה', 'all', p.folder);
     render(); $('#scr').scrollTop = 0;
   },
   jWeek: v => { G.week = G.week === v ? '' : v; render(); },

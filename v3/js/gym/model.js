@@ -5,6 +5,8 @@ export const GROUPS = ['חזה', 'גב', 'כתפיים', 'יד קדמית', 'י�
 export const EQUIP = [['all', 'הכל'], ['מכונה', 'מכונות ומתקנים'], ['משקולות חופשיות', 'משקולות חופשיות'], ['משקל גוף', 'משקל גוף']];
 /* strength workout types = the folders of fixed workouts: [name, icon, muscles, first muscle tab] */
 export const STYPES = [['דחיפה', 'up', 'חזה, כתפיים, יד אחורית', 'חזה'], ['משיכה', 'down', 'גב, יד קדמית', 'גב'], ['רגליים', 'legs', 'ירכיים, ישבן, שוקיים', 'רגליים'], ['משולב', 'body', '', 'חזה'], ['אחר', 'dots', '', 'חזה']];
+/* the muscles shown first in a workout of each type; the rest open under "עוד" */
+export const MUSCLES_OF = { 'דחיפה': ['חזה', 'כתפיים', 'יד אחורית'], 'משיכה': ['גב', 'יד קדמית'], 'רגליים': ['רגליים', 'בטן'] };
 export const KINDS = [['strength', 'כוח'], ['run', 'ריצה'], ['cardio', 'אירובי']];
 export const CARDIO = ['הליכון', 'אופניים', 'אליפטיקל', 'חתירה', 'מדרגות'];
 
