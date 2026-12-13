@@ -50,7 +50,7 @@ function mainView() {
   const cur = wa[wa.length - 1], prev = wa[Math.max(wa.length - 5, 0)];
   const diff = cur && prev ? +(cur.kg - prev.kg).toFixed(2) : 0;
   const since = cur && prev && cur !== prev ? Math.max(1, Math.round(daysBetween(prev.week, cur.week) / 7)) : 0;
-  const graphs = S.mshow.filter(k => (S.measures[k] || []).length > 1);
+  const graphs = S.mshow.filter(k => S.mkeys.includes(k) && (S.measures[k] || []).length > 1);
   return `${header('לפי שבועות', 'התקדמות')}
   <div class="hero"><div class="lbl" style="color:#c9c1e6">ממוצע השבוע האחרון</div>
     ${cur ? `<div style="display:flex;align-items:baseline;gap:8px"><b class="nums" style="font-size:34px">${cur.kg}</b><span>ק״ג</span></div>
@@ -59,6 +59,7 @@ function mainView() {
   </div>
   <div class="grid2"><button type="button" class="btn v" data-a="prWeigh">${ic('scale')} שקילה</button><button type="button" class="btn" data-a="prCheckin">${ic('ruler')} צ׳ק־אין שבועי</button></div>
   ${wa.length > 1 ? `<div class="card"><div class="t">משקל, ממוצע שבועי</div><div class="fig">${line(wa.map(w => w.kg), '#9d8cff', 'g1')}</div><div class="lbl" dir="ltr" style="display:flex;justify-content:space-between"><span class="nums">${short(wa[0].week)}</span><span class="nums">${short(wa[wa.length - 1].week)}</span></div></div>` : ''}
+  ${S.mshow.filter(k => S.mkeys.includes(k) && (S.measures[k] || []).length < 2).length ? `<div class="lbl" style="text-align:center">גרף של ${S.mshow.filter(k => S.mkeys.includes(k) && (S.measures[k] || []).length < 2).map(esc).join(', ')} יופיע אחרי שתי מדידות</div>` : ''}
   ${graphs.map((k, j) => { const L = S.measures[k].slice(-12); return `<div class="card"><div class="t">היקף ${esc(k)}<span class="lbl">${N(L[L.length - 1].cm)} ס״מ</span></div><div class="fig" style="height:80px">${line(L.map(x => x.cm), COLORS[j % 4], 'gm' + j, 80)}</div></div>`; }).join('')}
   ${photoStrip()}
   <div class="grid2"><button type="button" class="tile" data-a="prView" data-v="photos">${ic('cam')}<span>תמונות</span></button><button type="button" class="tile" data-a="prView" data-v="measures">${ic('ruler')}<span>מדידות</span></button></div>`;
@@ -260,7 +261,7 @@ addActions({
   prShow: v => { S.mshow = S.mshow.includes(v) ? S.mshow.filter(k => k !== v) : [...S.mshow, v]; profileChanged(); render(); },
   prDelKey: v => toast(`להסיר את היקף ה${v}? המדידות שלו יימחקו`, { action: 'prDelKeyYes', label: 'כן, הסר', value: v }),
   prDelKeyYes: v => {
-    S.mkeys = S.mkeys.filter(k => k !== v); S.mshow = S.mshow.filter(k => k !== v);
+    S.mkeys = S.mkeys.filter(k => k !== v); S.mshow = S.mshow.filter(k => k !== v); S.mkeysSet = true;
     const m = { ...S.measures }; delete m[v]; S.measures = m;
     profileChanged(); render(); toast('הוסר');
   },
@@ -268,7 +269,7 @@ addActions({
     const n = ($('#prNewKey')?.value || '').trim();
     if (!n) { toast('כתוב שם להיקף'); return; }
     if (S.mkeys.includes(n)) { toast('כבר קיים'); return; }
-    S.mkeys = [...S.mkeys, n]; S.mshow = [...S.mshow, n];
+    S.mkeys = [...S.mkeys, n]; S.mshow = [...S.mshow, n]; S.mkeysSet = true;
     profileChanged(); render(); toast('נוסף. ימולא בצ׳ק־אין הבא');
   }
 });

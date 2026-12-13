@@ -26,8 +26,8 @@ const DEFAULTS = {
   active: null,     // the workout in progress
   /* progress */
   weights: [],      // weigh-ins: { d: 'yyyy-mm-dd', kg }
-  mkeys: ['טבור'],  // the measurements you track (you add and remove them)
-  mshow: ['טבור'],  // which of them have a graph
+  mkeys: ['טבור', 'חזה', 'יד', 'ירך'],  // the measurements you track (you add and remove them)
+  mshow: ['טבור', 'חזה', 'יד', 'ירך'],  // which of them have a graph
   measures: {},     // { טבור: [{ d, cm }] }
   createdAt: null
 };
@@ -63,6 +63,10 @@ export async function startUser(user) {
   const fresh = S.trash.filter(x => Date.now() - x.at < TRASH_DAYS * 864e5);
   if (fresh.length !== S.trash.length) { S.trash = fresh; queue('profile'); }
   if (!saved && session.sync !== 'denied') { S.createdAt = new Date().toISOString(); queue('profile'); }
+  /* profiles made before the four basic measurements were the default */
+  if (S.mkeys.length === 1 && S.mkeys[0] === 'טבור' && !S.mkeysSet) {
+    S.mkeys = [...DEFAULTS.mkeys]; S.mshow = [...new Set([...S.mshow, ...DEFAULTS.mshow])]; S.mkeysSet = true; queue('profile');
+  }
   await openDay(todayIso());
   try { session.workouts = await loadWorkouts(uid); }
   catch (e) { session.workouts = []; setSync(isPermissionError(e) ? 'denied' : 'offline'); }
