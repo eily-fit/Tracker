@@ -72,7 +72,7 @@ onUser(async user => {
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   if (needsWelcome()) openWelcome(); else render();
   checkForUpdate();
-  setTimeout(() => migrateOnce().catch(() => toast('ההעברה מהאפליקציה הישנה נעצרה. היא תמשיך בפעם הבאה שתפתח')), 1500);
+  setTimeout(() => migrateOnce().catch(e => toast('ההעברה נעצרה: ' + String((e && (e.code || e.message)) || e).slice(0, 90))), 1500);
 });
 
 /* a newer version on the server? offer to load it (the phone may keep old files for a few minutes) */

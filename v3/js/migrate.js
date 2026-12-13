@@ -26,11 +26,13 @@ function tables(chunks) {
   for (const [t, list] of Object.entries(byT)) {
     const rows = [];
     for (const c of list.sort((a, b) => a.n - b.n)) {
-      const r = JSON.parse(c.rows || '[]'), start = c.n * (c.size || 100);
+      let r = c.rows;
+      try { r = typeof r === 'string' ? JSON.parse(r || '[]') : (Array.isArray(r) ? r : []); } catch (_) { r = []; }
+      const start = (+c.n || 0) * (+c.size || 100);
       r.forEach((x, i) => { rows[start + i] = x; });
     }
     const head = (rows[0] || []).map(String);
-    out[t] = rows.slice(1).filter(Boolean).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+    out[t] = rows.slice(1).filter(r => Array.isArray(r) && r.length).map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
   }
   return out;
 }
@@ -48,12 +50,15 @@ export async function migrateOnce() {
   if (!session.user || !session.user.admin || S.v2imported) return;
   const uid = session.user.uid;
   let chunks;
-  try { chunks = await loadOldChunks(uid); } catch (_) { return; }          // no access or offline: try next time
+  try { chunks = await loadOldChunks(uid); }
+  catch (e) { update({ v2problems: ['קריאה: ' + String(e.code || e.message).slice(0, 80)] }); toast('לא הצלחתי לקרוא את האפליקציה הישנה: ' + String(e.code || e.message).slice(0, 60)); return; }
   if (!chunks.length) { update({ v2imported: 'empty' }); return; }
   toast('מעביר את הנתונים מהאפליקציה הישנה…');
-  const T = tables(chunks), count = { days: 0, foods: 0, workouts: 0, weights: 0, measures: 0, photos: 0 };
+  const T = tables(chunks), count = { days: 0, foods: 0, workouts: 0, weights: 0, measures: 0, photos: 0 }, problems = [];
+  const part = async (name, job) => { try { await job(); } catch (e) { problems.push(name + ': ' + String((e && (e.code || e.message)) || e).slice(0, 80)); } };
 
   /* 1. food, day by day; what is already here stays, the same line is never added twice */
+  await part('אוכל', async () => {
   const byDay = {};
   for (const e of T.App_Entries || []) {
     if (isDeleted(e.deleted)) continue;
@@ -71,16 +76,20 @@ export async function migrateOnce() {
       if (have.has(key)) continue;
       have.add(key); meals[mealOf(e.category)].push(it); added++;
     }
-    if (added) { await saveDay(uid, d, { meals }); count.days++; count.foods += added; }
+    if (added) {
+      try { await saveDay(uid, d, { meals }); count.days++; count.foods += added; }
+      catch (e) { problems.push('יום ' + d + ': ' + String(e.code || e.message).slice(0, 60)); }
+    }
   }
+  });
 
   /* 2. weigh-ins and measurements */
-  const weights = [...(S.weights || [])];
+  const weights = [...(S.weights || [])], measures = { ...(S.measures || {}) };
+  await part('שקילות', async () => {
   for (const r of T.App_DailySummary || []) {
     const d = isoOfAny(r.date), kg = num(r.weight_kg);
     if (d && kg > 25 && !weights.some(w => w.d === d)) { weights.push({ d, kg: Math.round(kg * 10) / 10 }); count.weights++; }
   }
-  const measures = { ...(S.measures || {}) };
   const MK = { waist_navel_cm: 'טבור', chest_cm: 'חזה', arm_cm: 'יד', thigh_cm: 'ירך' };
   for (const r of T.App_BodyMeasurements || []) {
     const d = isoOfAny(r.date);
@@ -92,8 +101,10 @@ export async function migrateOnce() {
   }
   for (const k in measures) measures[k].sort((a, b) => a.d.localeCompare(b.d));
   weights.sort((a, b) => a.d.localeCompare(b.d));
+  });
 
   /* 3. workouts: sets grouped by workout, with the old workout's name, date and length */
+  await part('אימונים', async () => {
   const sessions = Object.fromEntries((T.App_WorkoutSessions || []).map(s => [String(s.session_id), s]));
   const groups = {};
   for (const s of T.App_Workouts || []) {
@@ -118,6 +129,7 @@ export async function migrateOnce() {
     if (num(ss.duration_minutes) > 0) w.minutes = Math.round(num(ss.duration_minutes));
     if (w.date) { putWorkout(w); count.workouts++; }
   }
+  });
 
   /* 4. progress photos */
   try {
@@ -132,10 +144,11 @@ export async function migrateOnce() {
     }
   } catch (_) {}
 
-  update({ weights, measures, v2imported: todayIso() });
-  await openDay(session.day.iso);
+  update({ weights, measures, ...(problems.length ? { v2problems: problems.slice(0, 20) } : { v2imported: todayIso() }) });
+  try { await openDay(session.day.iso); } catch (_) {}
   session.render();
   const parts = [count.foods && `${count.foods} מאכלים ב־${count.days} ימים`, count.workouts && `${count.workouts} אימונים`,
     count.weights && `${count.weights} שקילות`, count.measures && `${count.measures} מדידות`, count.photos && `${count.photos} תמונות`].filter(Boolean);
-  toast(parts.length ? 'הועבר מהאפליקציה הישנה: ' + parts.join(', ') : 'לא נמצא מה להעביר מהאפליקציה הישנה');
+  if (problems.length) toast('חלק מההעברה לא הצליח: ' + problems[0] + (parts.length ? '. מה שכן עבר: ' + parts.join(', ') : ''));
+  else toast(parts.length ? 'הועבר מהאפליקציה הישנה: ' + parts.join(', ') : 'לא נמצא מה להעביר מהאפליקציה הישנה');
 }
