@@ -90,7 +90,8 @@ function itemsStep(a) {
           <div class="qrow"><button type="button" data-a="adQtyAt" data-v="${j}:-1" aria-label="פחות">−</button><span>${esc(labelOf(x))}</span><button type="button" data-a="adQtyAt" data-v="${j}:1" aria-label="יותר">+</button></div></div>
           <em class="nums">${fmt(kcalOf(x))}</em></div>`).join('')}</div>
     ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. מתקנים כמות עם − ו־+, או לוחצים על השם.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
-    <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>`,
+    <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>
+    ${a.items.filter(x => !x.unknown).length > 1 && !a.editing ? `<div class="lbl">הפריטים יישמרו יחד כארוחה אחת. שם לארוחה (לא חובה):</div><div class="inp"><input id="adGname" value="${esc(a.gname || '')}" placeholder="${esc(autoName(a.items.filter(x => !x.unknown)))}" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:40px;min-width:0"></div>` : ''}`,
     foot: `<button type="button" class="btn v" data-a="adSave">שמור ל${a.meal}</button>`
   };
 }
@@ -138,6 +139,7 @@ function kindList(x, q) {
 document.addEventListener('input', e => {
   if (!add) return;
   if (e.target.id === 'addq') { add.text = e.target.value; $('#sug').innerHTML = sugHTML(add.text); }
+  if (e.target.id === 'adGname') add.gname = e.target.value;
   if (e.target.id === 'kq') $('#kres').innerHTML = kindList(add.items[add.ed], e.target.value.trim());
   if (e.target.id === 'adq') {
     const v = parseFloat(e.target.value);
@@ -147,10 +149,16 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { if (add && e.target.id === 'adq') rerender(); });
 
 /* ---------- actions ---------- */
+const autoName = items => items.length <= 2 ? items.map(x => x.n).join(' ו') : `${items[0].n}, ${items[1].n} ועוד ${items.length - 2}`;
+
 function saveToMeal() {
   const a = add, items = a.items.filter(x => !x.unknown);
   if (!items.length) { toast('אין מה לשמור'); return; }
   const meal = session.day.meals[a.meal];
+  if (items.length > 1) {                                  // saved together = one meal, kept together
+    const g = 'g' + Date.now().toString(36), gn = (a.gname || '').trim() || autoName(items);
+    items.forEach(x => { x.g = g; x.gn = gn; });
+  }
   meal.unshift(...items);                                  // newest on top
   const recent = [...items.filter(x => !x.ai).map(x => ({ id: x.id, u: x.u, q: x.q })), ...(S.recent || [])]
     .filter((r, i, arr) => arr.findIndex(y => y.id === r.id) === i).slice(0, 12);
@@ -306,10 +314,22 @@ addActions({
   undoDel: () => {
     const t = S.trash[0];
     if (!t || t.iso !== session.day.iso) return;
-    session.day.meals[t.meal].splice(Math.min(t.idx, session.day.meals[t.meal].length), 0, t.item);
-    update({ trash: S.trash.slice(1) });
+    const batch = S.trash.filter(x => x.at === t.at && x.iso === t.iso);      // a whole meal comes back together
+    for (const x of [...batch].reverse()) session.day.meals[x.meal].splice(Math.min(x.idx, session.day.meals[x.meal].length), 0, x.item);
+    update({ trash: S.trash.slice(batch.length) });
     dayChanged();
     session.render();
     toast('הוחזר');
   }
 });
+
+/* delete several lines at once (a whole meal); one "החזר" brings them all back */
+export function removeItems(meal, idxs) {
+  const at = Date.now(), list = session.day.meals[meal];
+  const gone = [...idxs].sort((a, b) => b - a).map(i => ({ iso: session.day.iso, meal, idx: i, item: list.splice(i, 1)[0], at })).filter(x => x.item).reverse();
+  if (!gone.length) return;
+  update({ trash: [...gone, ...(S.trash || [])].slice(0, 80) });
+  dayChanged();
+  session.render();
+  toast(gone.length > 1 ? `נמחקה ארוחה (${gone.length} פריטים)` : 'נמחק', { action: 'undoDel', label: 'החזר' });
+}

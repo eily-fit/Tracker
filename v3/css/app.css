@@ -55,7 +55,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .hd strong{font-size:21px;font-weight:800;line-height:1.2}
 .ask span:first-child{flex:1;color:var(--mute);font-size:15.5px}
 .items2{margin-top:8px}
-.items2>div:not(.chips){display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.items2>div:not(.chips):not(.grp){display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .items2 small{display:block;color:var(--mute);font-size:12.5px}
 .lbl+.feat{margin-top:-4px}
 .feat::-webkit-scrollbar{display:none}
@@ -345,3 +345,15 @@ details.howto summary{cursor:pointer}
 .feel-ex{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.feel-ex>span{font-weight:700;font-size:14.5px}
 .feel-tip{margin-top:8px;font-size:13px;line-height:1.55;background:#2a2410;border:1px solid #6b5a22;border-radius:12px;padding:8px 10px;color:#ffd98a}
 .jtag{font-size:11px;border-radius:99px;padding:1px 8px;margin-inline-start:6px;font-weight:700}.jtag.w{background:#ffb86b26;color:#ffb86b}.jtag.g{background:#6ee78722;color:#6ee787}
+/* meal lines, meals saved together, long press */
+.items2 .fl{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fl-t{flex:1;background:none;border:0;color:inherit;text-align:start;padding:0;font:inherit;min-width:0;cursor:pointer}
+.fl-k{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.grp{border-top:1px solid var(--line);margin-top:2px}
+.grp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0 4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.grp-h b{font-size:14.5px;color:#cfc8f5}
+.items2 .fl.in{border-top:0;padding-inline-start:12px;border-inline-start:2px solid #3a3150;margin-inline-start:2px}
+.fm-list{display:flex;flex-direction:column;gap:8px}
+.fm-list button{display:flex;align-items:center;gap:12px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:inherit;font:600 16px Heebo,sans-serif;padding:0 14px;text-align:start;cursor:pointer}
+.fm-list button .i{color:var(--vi)}.fm-list .del{color:#ff9a9a}.fm-list .del .i{color:#ff9a9a}
+.fm-days{display:flex;gap:8px;flex-wrap:wrap}

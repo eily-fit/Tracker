@@ -6,6 +6,7 @@ import { header, ic, esc, N, fmt, addActions } from '../ui.js';
 import { openAdd, openEdit, removeItem, openVoice } from './addfood.js';
 import { serverOn } from '../server.js';
 import { openCheckin } from './progress.js';
+import { openFoodMenu } from './foodmenu.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const LOOK = { 'בוקר': ['sun', '#f5b14a'], 'צהריים': ['bowl', '#9d8cff'], 'ערב': ['moon', '#5fd0ff'], 'ביניים': ['cup', '#ff7ab6'] };
@@ -89,11 +90,27 @@ function dayScreen() {
   ${MEALS.map(m => mealRow(m, day.meals[m])).join('')}`;
 }
 
+/* a meal's lines: things saved together show as one meal with its own header; long press (or ⋯) opens the menu */
+function mealLines(m, items) {
+  const line = (x, j, inGroup) => `<div class="fl${inGroup ? ' in' : ''}" data-lp="i|${m}|${j}"><button type="button" data-a="editItem" data-v="${m}|${j}" class="fl-t"><span>${esc(x.n)}<small>${esc(labelOf(x))}</small></span></button><span class="fl-k">${N(fmt(kcalOf(x)))}<button type="button" class="ib sm3" data-a="foodMenu" data-v="i|${m}|${j}" aria-label="אפשרויות">${ic('dots')}</button></span></div>`;
+  let out = '', j = 0;
+  while (j < items.length) {
+    const x = items[j];
+    if (x.g) {
+      let e = j; while (e + 1 < items.length && items[e + 1].g === x.g) e++;
+      const grp = items.slice(j, e + 1), k = grp.reduce((a, y) => a + kcalOf(y), 0);
+      out += `<div class="grp"><div class="grp-h" data-lp="g|${m}|${x.g}"><b>${esc(x.gn || 'ארוחה')}</b><span class="fl-k">${N(fmt(k))}<button type="button" class="ib sm3" data-a="foodMenu" data-v="g|${m}|${x.g}" aria-label="אפשרויות לארוחה">${ic('dots')}</button></span></div>${grp.map((y, i) => line(y, j + i, true)).join('')}</div>`;
+      j = e + 1;
+    } else { out += line(x, j, false); j++; }
+  }
+  return out;
+}
+
 function mealRow(m, items) {
   const [icon, color] = LOOK[m], k = items.reduce((a, x) => a + kcalOf(x), 0), open = session.open === m;
   return `<div class="mealr" style="flex-direction:column;align-items:stretch">
     <div style="display:flex;align-items:center;gap:10px"><button type="button" class="mh2" data-a="openMeal" data-v="${m}" aria-expanded="${open}"><span class="dot" style="background:${color}22;color:${color}">${ic(icon)}</span><b>${m}</b>${items.length ? `<em class="nums">${fmt(k)}</em>` : ''}</button><button type="button" class="pl2" data-a="openAdd" data-v="${m}" aria-label="הוסף ל${m}">${ic('plus')}</button></div>
-    ${open && items.length ? `<div class="items2">${items.map((x, j) => `<div><button type="button" data-a="editItem" data-v="${m}|${j}" style="flex:1;background:none;border:0;text-align:right;padding:0"><span>${esc(x.n)}<small>${esc(labelOf(x))}</small></span></button><span style="display:flex;gap:10px;align-items:center">${N(fmt(kcalOf(x)))}<button type="button" class="ib sm3" data-a="delItem" data-v="${m}|${j}" aria-label="מחק">${ic('trash')}</button></span></div>`).join('')}</div>` : ''}
+    ${open && items.length ? `<div class="items2">${mealLines(m, items)}</div>` : ''}
   </div>`;
 }
 
@@ -112,6 +129,7 @@ addActions({
   homeCheckin: () => { session.tab = 'progress'; openCheckin(); },
   openMeal: v => { session.open = session.open === v ? null : v; session.render(); },
   editItem: v => { const [m, j] = v.split('|'); openEdit(m, +j); },
+  foodMenu: v => openFoodMenu(v),
   delItem: v => { const [m, j] = v.split('|'); removeItem(m, +j); },
   weekMove: v => { W.start = addDays(W.start, 7 * +v); if (W.start > todayIso()) W.start = sundayOf(todayIso()); session.render(); },
   weekDay: async v => { if (v > todayIso()) return; await openDay(v); W.start = sundayOf(v); session.render(); },
