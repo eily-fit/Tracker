@@ -1,0 +1,49 @@
+/* Firebase: sign-in and the user's data. The rest of the app talks to the cloud only through this file. */
+import { FIREBASE, FIREBASE_SDK, DATA_ROOT, ADMIN_EMAILS } from './config.js';
+
+const [{ initializeApp }, A, F] = await Promise.all([
+  import(`${FIREBASE_SDK}/firebase-app.js`),
+  import(`${FIREBASE_SDK}/firebase-auth.js`),
+  import(`${FIREBASE_SDK}/firebase-firestore.js`)
+]);
+
+const app = initializeApp(FIREBASE);
+const auth = A.getAuth(app);
+const db = F.initializeFirestore(app, {
+  localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() })
+});
+
+/* ---------- sign-in ---------- */
+export const onUser = cb => A.onAuthStateChanged(auth, u => cb(u ? {
+  uid: u.uid,
+  email: u.email || '',
+  admin: ADMIN_EMAILS.includes((u.email || '').toLowerCase())
+} : null));
+
+export const login = (email, pass) => A.signInWithEmailAndPassword(auth, email.trim(), pass);
+export const logout = () => A.signOut(auth);
+export const resetPassword = email => A.sendPasswordResetEmail(auth, email.trim());
+
+const AUTH_ERRORS = {
+  'auth/invalid-email': 'המייל לא תקין',
+  'auth/invalid-credential': 'המייל או הסיסמה לא נכונים',
+  'auth/wrong-password': 'המייל או הסיסמה לא נכונים',
+  'auth/user-not-found': 'אין משתמש עם המייל הזה',
+  'auth/too-many-requests': 'יותר מדי ניסיונות. נסה שוב עוד כמה דקות',
+  'auth/network-request-failed': 'אין חיבור לאינטרנט',
+  'auth/missing-password': 'חסרה סיסמה'
+};
+export const authError = e => AUTH_ERRORS[e && e.code] || 'משהו השתבש. נסה שוב';
+
+/* ---------- the user's data: fitpro3/{uid} ---------- */
+const userDoc = uid => F.doc(db, DATA_ROOT, uid);
+
+/* returns the saved profile, or null for a new user */
+export async function loadProfile(uid) {
+  const snap = await F.getDoc(userDoc(uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+export const saveProfile = (uid, data) => F.setDoc(userDoc(uid), data, { merge: true });
+
+export const isPermissionError = e => e && e.code === 'permission-denied';
