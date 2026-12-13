@@ -18,16 +18,24 @@ const isDeleted = v => v === true || String(v).toUpperCase() === 'TRUE';
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const mealOf = c => { c = String(c || ''); return c.includes('בוקר') ? 'בוקר' : c.includes('צהר') ? 'צהריים' : c.includes('ערב') ? 'ערב' : 'ביניים'; };
 
+/* a chunk's rows may be text holding a list, text holding text (saved twice), or an object of rows; always end with a list */
+function asRows(r) {
+  for (let i = 0; i < 3 && typeof r === 'string'; i++) { try { r = JSON.parse(r || '[]'); } catch (_) { return []; } }
+  if (Array.isArray(r)) return r;
+  if (r && typeof r === 'object') return Object.keys(r).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b).map(k => r[k]);
+  return [];
+}
+
 /* the old tables: first row is the column names */
 function tables(chunks) {
   const byT = {};
-  for (const c of chunks) (byT[c.t] = byT[c.t] || []).push(c);
+  for (const c of chunks) if (c && c.t) (byT[c.t] = byT[c.t] || []).push(c);
   const out = {};
   for (const [t, list] of Object.entries(byT)) {
     const rows = [];
     for (const c of list.sort((a, b) => a.n - b.n)) {
       let r = c.rows;
-      try { r = typeof r === 'string' ? JSON.parse(r || '[]') : (Array.isArray(r) ? r : []); } catch (_) { r = []; }
+      r = asRows(r);
       const start = (+c.n || 0) * (+c.size || 100);
       r.forEach((x, i) => { rows[start + i] = x; });
     }
