@@ -106,7 +106,7 @@ function editStep(a) {
     <div class="lbl">כמה?</div>
     <div class="stp" style="justify-content:center"><button type="button" data-a="adQty" data-v="${w ? -10 : -0.5}" aria-label="פחות">−</button><input id="adq" type="number" inputmode="decimal" value="${x.q}" aria-label="כמות" style="width:84px;text-align:center;background:none;border:0;color:inherit;font:700 20px Heebo,sans-serif"><button type="button" data-a="adQty" data-v="${w ? 10 : 0.5}" aria-label="יותר">+</button></div>
     <div class="chips">${units.map(([u, g]) => `<button type="button" class="chip${x.u === u ? ' on' : ''}" data-a="adUnit" data-v="${esc(u)}">${esc(isWeight(u) ? u : `${isolate(u)} · ${g} ${drink ? 'מ״ל' : 'ג׳'}`)}</button>`).join('')}</div>
-    <div class="lbl" style="text-align:center">${w ? '' : `בסך הכל ${N(fmt(Math.round(gramsOf(x))))} ${drink ? 'מ״ל' : 'גרם'} · `}${N(Math.round(macroOf(x, 'p')))} גרם חלבון</div>
+    <div class="lbl" style="text-align:center">${w || x.old ? '' : `בסך הכל ${N(fmt(Math.round(gramsOf(x))))} ${drink ? 'מ״ל' : 'גרם'} · `}${N(Math.round(macroOf(x, 'p')))} גרם חלבון</div>
     <div class="card" style="background:var(--card2);text-align:center"><b class="nums" style="font-size:28px">${fmt(kcalOf(x))}</b><div class="lbl">קלוריות</div></div>`,
     foot: `<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" type="button" data-a="adDelEd" aria-label="מחק">${ic('trash')}</button><button class="btn v" type="button" data-a="adEdDone">${a.editing ? 'שמור' : 'עדכן'}</button></div>`
   };

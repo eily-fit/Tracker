@@ -35,12 +35,24 @@ export const fmtTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 export const setText = s => [s, ...(s.subs || [])].filter((x, i) => i === 0 || +x.r).map(x => `${x.w || 0} × ${x.r}`).join(' + ');
 
 /* every time an exercise was done, newest first */
+/* "היה חלש" / "היה טוב מאוד": for one exercise, or for the whole workout (an exercise without its own mark takes the workout's) */
+export const feelOf = (w, it) => (it && it.feel) || w.feel || '';
+
 export function historyOf(ex) {
   return strength().filter(w => w.items.some(it => it.ex === ex && it.sets.length))
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(w => ({ date: w.date, sets: w.items.find(it => it.ex === ex).sets }));
+    .map(w => { const it = w.items.find(x => x.ex === ex); return { date: w.date, sets: it.sets, feel: feelOf(w, it) }; });
 }
-export const lastOf = ex => historyOf(ex)[0] || null;
+/* "last time" skips a time that was weak, so a bad day never sets the next workout's weights */
+export const lastOf = ex => historyOf(ex).find(h => h.feel !== 'weak') || null;
+
+/* weak twice in a row: suggest a lighter start (90% of the top weight, rounded to 2.5) */
+export function weakTwice(ex) {
+  const h = historyOf(ex);
+  if (!(h[0] && h[1] && h[0].feel === 'weak' && h[1].feel === 'weak')) return null;
+  const top = Math.max(0, ...h[0].sets.map(s => +s.w || 0));
+  return { from: top, to: top ? Math.round(top * 0.9 / 2.5) * 2.5 : 0 };
+}
 
 /* a simple strength score to spot a new record: weight with a little credit for reps */
 export const score = s => (+s.w || 0) * (1 + (+s.r || 0) / 30);

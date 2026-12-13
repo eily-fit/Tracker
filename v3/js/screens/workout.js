@@ -8,7 +8,7 @@ import { $, esc, N, ic, header, headerBack, addActions, toast } from '../ui.js';
 import { STYPES, KINDS, CARDIO, kindsOn, shown, volumeParts, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
 import { stopRest } from '../gym/rest.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
-import { G, activeView, startWorkout, editWorkout, openPicker, whenPicked, pickExercise } from './workout-active.js';
+import { G, activeView, startWorkout, editWorkout, openPicker, whenPicked, pickExercise, feelBlock } from './workout-active.js';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const render = () => session.render();
@@ -122,7 +122,7 @@ function journalTab() {
   ${keys.map(k => {
     const L = weeks[k], open = G.week === k || (G.week == null && keys[0] === k);
     const sets = L.filter(w => w.kind === 'strength').reduce((a, w) => a + w.items.reduce((x, y) => x + y.sets.length, 0), 0);
-    return `<div class="card"><button type="button" class="wkh" data-a="jWeek" data-v="${k}" aria-expanded="${open}"><b>שבוע ${N(short(k))}</b><span class="lbl">${N(L.length)} אימונים${sets ? ` · ${N(sets)} סטים` : ''}</span></button>${open ? `<div class="tl2">${L.map(w => `<button type="button" class="tlr${sel && sel.includes(w.id) ? ' sel' : ''}" data-a="${sel ? 'jPick' : 'gView'}" data-v="${sel ? w.id : 'workout:' + w.id}"><i></i><div style="flex:1;text-align:start"><b>${esc(w.kind === 'strength' ? w.name : kindName(w.kind))}</b><small>${esc(summaryOf(w))}</small></div><span class="lbl nums">${short(w.date)}</span></button>`).join('')}</div>` : ''}</div>`;
+    return `<div class="card"><button type="button" class="wkh" data-a="jWeek" data-v="${k}" aria-expanded="${open}"><b>שבוע ${N(short(k))}</b><span class="lbl">${N(L.length)} אימונים${sets ? ` · ${N(sets)} סטים` : ''}</span></button>${open ? `<div class="tl2">${L.map(w => `<button type="button" class="tlr${sel && sel.includes(w.id) ? ' sel' : ''}" data-a="${sel ? 'jPick' : 'gView'}" data-v="${sel ? w.id : 'workout:' + w.id}"><i></i><div style="flex:1;text-align:start"><b>${esc(w.kind === 'strength' ? w.name : kindName(w.kind))}${w.feel === 'weak' ? '<span class="jtag w">חלש</span>' : w.feel === 'good' ? '<span class="jtag g">טוב מאוד</span>' : ''}</b><small>${esc(summaryOf(w))}</small></div><span class="lbl nums">${short(w.date)}</span></button>`).join('')}</div>` : ''}</div>`;
   }).join('') || '<div class="lbl">עוד אין אימונים ביומן.</div>'}`;
 }
 
@@ -135,6 +135,7 @@ function workoutView(id) {
     <button class="btn" type="button" data-a="wDelete" data-v="${w.id}" style="min-height:44px">${ic('trash')} מחק</button>`;
   return `<div class="hd">${back}<div style="flex:1"><small>${N(short(w.date))}${w.volume ? ' · ' + N(volumeParts(w.volume)[0]) + ' ' + volumeParts(w.volume)[1] : ''}${w.minutes ? ' · ' + N(w.minutes) + ' דקות' : ''}</small><strong>${esc(w.name)}</strong></div></div>
   ${w.items.map(it => `<div class="card"><div class="t">${esc(it.ex)}<span class="lbl">${esc(exInfo(it.ex).g)}</span></div>${it.sets.map((x, j) => `<div class="it"><div class="tx"><b class="nums">${esc(setText(x))}</b><small>סט ${j + 1}${x.side && !/^שתי/.test(x.side) ? ' · ' + esc(x.side) : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div></div>`).join('')}${it.note ? `<div class="lbl">${esc(it.note)}</div>` : ''}</div>`).join('')}
+  ${feelBlock(w)}
   <button class="btn" type="button" data-a="wEdit" data-v="${w.id}" style="min-height:44px">עריכת האימון</button>
   <button class="btn" type="button" data-a="wDelete" data-v="${w.id}" style="min-height:44px">${ic('trash')} מחק את האימון</button>`;
 }

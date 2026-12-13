@@ -12,6 +12,7 @@ import { workoutScreen } from './screens/workout.js';
 import { progressScreen } from './screens/progress.js';
 import { settingsScreen, bindSettings } from './screens/settings.js';
 import { welcomeScreen, needsWelcome, openWelcome } from './screens/welcome.js';
+import { migrateOnce } from './migrate.js';
 
 const TABS = [
   ['home', 'home', 'בית', homeScreen],
@@ -71,6 +72,7 @@ onUser(async user => {
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   if (needsWelcome()) openWelcome(); else render();
   checkForUpdate();
+  setTimeout(() => migrateOnce().catch(() => toast('ההעברה מהאפליקציה הישנה נעצרה. היא תמשיך בפעם הבאה שתפתח')), 1500);
 });
 
 /* a newer version on the server? offer to load it (the phone may keep old files for a few minutes) */

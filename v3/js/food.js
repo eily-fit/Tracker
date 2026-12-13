@@ -127,7 +127,7 @@ export function setKind(it, id) {
 
 /* unit names like "ביצה L" are isolated (\u2068 … \u2069) so the Latin letter doesn't flip the line */
 export const isolate = t => '\u2068' + t + '\u2069';
-export const labelOf = it => isWeight(it.u)
+export const labelOf = it => it.old && !isWeight(it.u) ? `${fmtQ(it.q)} ${isolate(it.u)}` : isWeight(it.u)
   ? `${fmtQ(it.q)} ${it.u}`
   : `${it.q === 0.5 ? 'חצי' : fmtQ(it.q)} ${isolate(it.u)} · ${Math.round(gramsOf(it))} ${DB.byId.get(it.id)?.drink ? 'מ״ל' : 'ג׳'}`;
 const fmtQ = q => Number.isInteger(q) ? String(q) : String(+q.toFixed(1));

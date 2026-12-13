@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds } from '../gym/rest.js';
 
@@ -189,6 +189,14 @@ function restSheet() {
   };
 }
 
+/* how was it: for the whole workout, and for each exercise */
+export const feelBtns = (id, idx, cur) => `<div class="feel"><button type="button" class="fw${cur === 'weak' ? ' on' : ''}" data-a="wFeel" data-v="${id}|${idx}|weak">היה חלש</button><button type="button" class="fg${cur === 'good' ? ' on' : ''}" data-a="wFeel" data-v="${id}|${idx}|good">היה טוב מאוד</button></div>`;
+export function feelBlock(w) {
+  return `<div class="card" style="background:var(--card2)"><b>איך היה האימון?</b><div class="lbl">לכל האימון, או לכל תרגיל לחוד. מה שסומן ״חלש״ לא נכנס ל״פעם שעברה״.</div>${feelBtns(w.id, -1, w.feel || '')}
+    ${w.items.map((it, i) => { const q = it.feel === 'weak' || (!it.feel && w.feel === 'weak') ? weakTwice(it.ex) : null;
+      return `<div class="feel-ex"><span>${esc(it.ex)}</span>${feelBtns(w.id, i, it.feel || '')}${q ? `<div class="feel-tip"><b>פעמיים ברצף זה היה חלש.</b> ${q.to ? `בפעם הבאה כדאי להתחיל ב־${N(q.to)} ק״ג במקום ${N(q.from)}, ולעלות חזרה לאט.` : 'בפעם הבאה כדאי קצת פחות חזרות או גרסה קלה יותר.'}</div>` : ''}</div>`; }).join('')}</div>`;
+}
+
 function summarySheet() {
   const { w, records } = G.summary, sets = w.items.reduce((a, b) => a + b.sets.length, 0);
   const tile = (v, t) => `<div class="card" style="background:var(--card2);text-align:center;padding:12px"><b class="nums" style="font-size:20px">${v}</b><div class="lbl">${t}</div></div>`;
@@ -198,6 +206,7 @@ function summarySheet() {
     <div class="hero" style="text-align:center"><div class="lbl" style="color:#c9c1e6">סך הכל הרמת</div><div style="font-size:34px;font-weight:800">${N(volumeParts(w.volume)[0])} ${volumeParts(w.volume)[1]}</div></div>
     <div class="grid3">${tile(w.items.length, 'תרגילים')}${tile(sets, 'סטים')}${tile(w.minutes || '—', 'דקות')}</div>
     ${records.length ? `<div class="card" style="background:var(--card2)"><div style="display:flex;align-items:center;gap:8px;font-weight:800;color:#ffd27a">${ic('star')} ${records.length === 1 ? 'שברת שיא' : `שברת ${N(records.length)} שיאים`}</div>${records.map(r => `<div class="it"><div class="tx"><b>${esc(r.ex)}</b><small>קודם ${N(r.before)}</small></div><em class="nums">${esc(r.now)}</em></div>`).join('')}</div>` : '<div class="lbl" style="text-align:center">הפעם בלי שיא חדש. ממשיכים.</div>'}
+    ${feelBlock(w)}
     <div class="lbl" style="text-align:center">האימון נשמר ביומן.</div>`,
     foot: `<button class="btn v" type="button" data-a="closeSheet">סגור</button>`
   };
@@ -233,6 +242,16 @@ const change = fn => v => { fn(v); profileChanged(); render(); };
 
 addActions({
   wHowTo: () => openFigure(C().ex),
+  wFeel: v => {
+    const [id, i, val] = v.split('|'), w = session.workouts.find(x => x.id === id);
+    if (!w) return;
+    const t = +i < 0 ? w : w.items[+i];
+    t.feel = t.feel === val ? '' : val;
+    if (!t.feel) delete t.feel;
+    putWorkout(w);
+    if (G.summary && G.summary.w.id === id) G.summary.w = w;
+    render();
+  },
   wRest: () => { wakeSound(); session.sheet = restSheet; render(); },
   wLoadEx: change(v => {
     const A = W();

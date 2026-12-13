@@ -338,3 +338,10 @@ details.howto summary{cursor:pointer}
 .wr b{width:28px;height:28px;border-radius:50%;background:var(--ph);display:grid;place-items:center;font-size:13px}
 .wd.on{background:#231c3d}.wd.on .wr b{background:#231c3d;color:#fff}
 .wd.now small{color:var(--vi);font-weight:800}
+/* how was it */
+.feel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.feel button{min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:700 14px Heebo,sans-serif;cursor:pointer}
+.feel .fw.on{background:#3a2a12;border-color:#ffb86b;color:#ffcf96}.feel .fg.on{background:#12301c;border-color:#6ee787;color:#b6f1c4}
+.feel-ex{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.feel-ex>span{font-weight:700;font-size:14.5px}
+.feel-tip{margin-top:8px;font-size:13px;line-height:1.55;background:#2a2410;border:1px solid #6b5a22;border-radius:12px;padding:8px 10px;color:#ffd98a}
+.jtag{font-size:11px;border-radius:99px;padding:1px 8px;margin-inline-start:6px;font-weight:700}.jtag.w{background:#ffb86b26;color:#ffb86b}.jtag.g{background:#6ee78722;color:#6ee787}

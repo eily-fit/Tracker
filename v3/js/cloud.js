@@ -106,3 +106,13 @@ export async function loadRequests() {
   return snap.docs.map(d => ({ ...d.data(), id: d.id }));
 }
 export const deleteRequest = id => F.deleteDoc(F.doc(db, REQUESTS, id));
+
+/* the old app's data (read only, used once to bring the admin's history over) */
+export async function loadOldChunks(uid) {
+  const snap = await F.getDocs(F.collection(db, 'users', uid, 'chunks'));
+  return snap.docs.map(d => d.data());
+}
+export async function loadOldPhotos(uid) {
+  const snap = await F.getDocs(F.collection(db, 'users', uid, 'photos'));
+  return snap.docs.map(d => d.data());
+}
