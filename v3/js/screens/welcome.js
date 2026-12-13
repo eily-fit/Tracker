@@ -40,7 +40,10 @@ export function targets(d) {
     exercise: Math.round(exercise), tdee: Math.round(tdee), change: Math.round(cal - tdee), cal, prot: Math.round(refW * gkg), gkg, careful, weekly: Math.round((cal - tdee) * 7 / 7700 * 100) / 100 };
 }
 
-export const needsWelcome = () => !S.onboarded && !S.name && !(S.weights || []).length && !(S.profile && S.profile.age);
+/* only accounts opened after the questionnaire existed (13.12.2026, evening) get it by themselves.
+   Everyone from before never sees it pop up; it is always there in Settings ← חשבון. */
+const SINCE = '2026-12-13T22:00:00Z';
+export const needsWelcome = () => !S.onboarded && !!S.createdAt && S.createdAt > SINCE;
 
 export function openWelcome() {
   const p = S.profile || {};
