@@ -1,6 +1,6 @@
 /* Long press (or ⋯) on a food line or on a whole meal: change amount, move to another meal,
    move to another day (then pick the meal there), or delete. */
-import { session, MEALS, dayChanged, todayIso } from '../state.js';
+import { S, session, MEALS, dayChanged, todayIso, update } from '../state.js';
 import { loadDay, saveDay } from '../cloud.js';
 import { kcalOf, isWeight } from '../food.js';
 import { esc, N, fmt, ic, addActions, toast } from '../ui.js';
@@ -36,6 +36,13 @@ function menuSheet() {
     <div class="chips">${MEALS.map(m => `<button type="button" class="chip${M.to === m ? ' on' : ''}" data-a="fmTo" data-v="${m}">${m}</button>`).join('')}</div>`,
     foot: `<button type="button" class="btn v" data-a="fmToDay">העבר ל${M.to} · ${N(dm(M.date))}</button>`
   };
+  if (M.step === 'save') return {
+    back: ['fmStep', 'main'], title: 'שמור כארוחה קבועה',
+    body: `${head}<div class="lbl">בפעם הבאה מספיק לכתוב או להגיד את השם, וכל הפריטים נכנסים. אפשר לשנות אחרי.</div>
+      <div class="inp"><input id="fmSaveName" value="${esc(M.saveName)}" placeholder="למשל: טוסט נקניק" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:44px;min-width:0"></div>
+      ${(S.savedMeals || []).some(m => m.name === M.saveName.trim()) ? '<div class="lbl" style="color:#ffb86b">כבר יש ארוחה קבועה בשם הזה. שמירה תחליף אותה.</div>' : ''}`,
+    foot: `<button type="button" class="btn v" data-a="fmSaveOk">שמור</button>`
+  };
   if (M.step === 'qty') {
     const nk = Math.round(k * M.factor);
     return {
@@ -52,6 +59,7 @@ function menuSheet() {
       <button type="button" data-a="fmQty">${ic('swap')}<span>שנה כמות</span></button>
       <button type="button" data-a="fmStep" data-v="meal">${ic('bowl')}<span>העבר לארוחה אחרת</span></button>
       <button type="button" data-a="fmStep" data-v="day">${ic('book')}<span>העבר ליום אחר</span></button>
+      <button type="button" data-a="fmSave">${ic('star')}<span>שמור כארוחה קבועה</span></button>
       <button type="button" class="del" data-a="fmDel">${ic('trash')}<span>${M.kind === 'g' ? 'מחק את כל הארוחה' : 'מחק'}</span></button></div>`
   };
 }
@@ -67,10 +75,20 @@ function takeOut() {
 }
 const done = msg => { M = null; session.sheet = null; if (session.week) session.week.days = {}; render(); toast(msg); };
 
+document.addEventListener('input', e => { if (M && e.target.id === 'fmSaveName') M.saveName = e.target.value; });
 document.addEventListener('input', e => { if (M && e.target.id === 'fmDate' && e.target.value) { M.date = e.target.value; render(); } });
 
 addActions({
   fmStep: v => { M.step = v; render(); },
+  fmSave: () => { M.saveName = M.kind === 'g' ? M.name : ''; M.step = 'save'; render(); setTimeout(() => document.getElementById('fmSaveName')?.focus(), 60); },
+  fmSaveOk: () => {
+    const name = String(M.saveName || '').trim();
+    if (name.length < 2) return toast('תן שם לארוחה');
+    const its = items().map(x => { const y = structuredClone(x); delete y.g; delete y.gn; return y; });
+    const list = (S.savedMeals || []).filter(m => m.name !== name);
+    update({ savedMeals: [{ id: 'm' + Date.now().toString(36), name, items: its }, ...list].slice(0, 60) });
+    done(`נשמר. בפעם הבאה פשוט כתוב או אמור "${name}"`);
+  },
   fmQty: () => {
     if (M.kind === 'i') { const { meal, idxs } = M; M = null; openEdit(meal, idxs[0]); return; }
     M.step = 'qty'; M.factor = 1; render();

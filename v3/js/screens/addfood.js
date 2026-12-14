@@ -50,6 +50,7 @@ function typeStep(a) {
     <div class="inp" style="align-items:flex-start"><textarea id="addq" rows="2" placeholder="למשל: 200 גרם פרגית, שתי פרוסות לחם וכוס חלב" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;resize:none;min-height:52px">${esc(a.text)}</textarea></div>
     ${toolsRow(a)}
     <div id="sug" class="sug">${sugHTML(a.text)}</div>
+    ${(S.savedMeals || []).length ? `<div class="lbl">הארוחות הקבועות שלי</div><div class="chips">${S.savedMeals.map((m, j) => `<button type="button" class="chip" data-a="adSaved" data-v="${j}">${ic('star')}${esc(m.name)}</button>`).join('')}</div>` : ''}
     ${recent.length ? `<div class="lbl">אכלת לאחרונה</div><div class="chips">${recent.map((r, j) => `<button type="button" class="chip" data-a="adRecent" data-v="${j}">${esc(makeItem(r.id, r.u, r.q).n)}</button>`).join('')}</div>` : ''}`,
     foot: `<div style="display:grid;grid-template-columns:${a.items.length ? '1fr 2fr' : '1fr'};gap:8px">${a.items.length ? `<button type="button" class="btn" data-a="adToItems">חזרה (${N(a.items.length)})</button>` : ''}<button type="button" class="btn v" data-a="adParse">המשך</button></div>`
   };
@@ -171,10 +172,30 @@ function saveToMeal() {
 }
 
 /* ---------- turning text into items: the food list first, the AI for whatever it didn't find ---------- */
+/* a saved meal said by name ("טוסט נקניק") comes in whole, with everything saved in it */
+const normName = t => String(t || '').replace(/[^\u0590-\u05FFa-z0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim();
+const savedByName = t => (S.savedMeals || []).find(m => normName(m.name) === normName(t));
+const cloneSaved = m => m.items.map(x => ({ ...structuredClone(x), g: undefined, gn: undefined }));
+
 async function doParse() {
-  const text = (add.text || '').trim();
+  let text = (add.text || '').trim();
   if (!text) { if (add.items.length) { add.step = 'items'; rerender(); } else toast('כתוב מה אכלת'); return; }
-  const got = parse(text), missing = got.filter(x => x.unknown);
+  /* 1. the whole thing is a saved meal, or it starts with one ("טוסט נקניק, ועוד קפה") */
+  const parts = text.split(/[,:\n]/), first = parts[0], saved = savedByName(text) || savedByName(first);
+  if (saved) {
+    add.items.push(...cloneSaved(saved));
+    if (!add.gname) add.gname = saved.name;
+    text = savedByName(text) ? '' : parts.slice(1).join(',');
+    if (!text.trim()) { add.text = ''; add.step = 'items'; rerender(); toast(`${saved.name}: הכנסתי את מה ששמרת. אפשר לשנות`); return; }
+  }
+  let got = parse(text);
+  /* 2. a dish name and then what is in it ("טוסט חלבי: לחם שחור, גבינה צהובה 28%…"):
+        the first part is the meal's name, not one more food, when it isn't found and the rest is a list of foods */
+  if (got.length >= 3 && got[0].unknown && !/\d/.test(got[0].text) && got.slice(1).filter(x => !x.unknown).length >= 2) {
+    if (!add.gname) add.gname = got[0].text.trim();
+    got = got.slice(1);
+  }
+  const missing = got.filter(x => x.unknown);
   add.items.push(...got.filter(x => !x.unknown));
   add.text = '';
   if (missing.length && serverOn()) {
@@ -273,6 +294,13 @@ addActions({
   adToItems: () => { add.step = 'items'; rerender(); },
   adMore: () => { add.step = 'type'; rerender(); setTimeout(() => $('#addq')?.focus(), 60); },
   adFind: v => { add.text = add.items[+v].text; add.items.splice(+v, 1); add.step = 'type'; rerender(); setTimeout(() => $('#addq')?.focus(), 60); },
+  adSaved: v => {
+    const m = (S.savedMeals || [])[+v];
+    if (!m) return;
+    add.items.push(...cloneSaved(m));
+    if (!add.gname) add.gname = m.name;
+    add.step = 'items'; rerender();
+  },
   adDelRow: v => {
     const x = add.items.splice(+v, 1)[0];
     if (!x) return;

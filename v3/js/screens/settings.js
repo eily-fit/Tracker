@@ -48,6 +48,10 @@ function foodFolder() {
     + row('בוקר עד', '', stepper(hour(m.b), 'stMeal', 'b'))
     + row('צהריים עד', '', stepper(hour(m.l), 'stMeal', 'l'))
     + row('ערב עד', 'אחר כך זה ביניים', stepper(hour(m.d), 'stMeal', 'd'))
+    + sub('ארוחות קבועות')
+    + ((S.savedMeals || []).length
+      ? S.savedMeals.map((m, j) => row(esc(m.name), `${N(m.items.length)} פריטים · ${N(fmt(Math.round(m.items.reduce((a, x) => a + kcalOf(x), 0))))} קל׳`, `<button type="button" class="ib sm3" data-a="stMealDel" data-v="${j}" aria-label="מחק">${ic('trash')}</button>`)).join('')
+      : '<div class="lbl">עוד אין. לחיצה ארוכה על ארוחה ביומן ← "שמור כארוחה קבועה".</div>')
     + sub('יום חדש')
     + chipsRow('מתי מתחיל יום חדש', 'בשעה הזאת העיגול מתאפס. עובד בלילות? בחר שעה מאוחרת.',
       [0, 2, 4, 6].map(h => chip((S.dayStart || 0) === h, 'stDayStart', h, h ? hour(h) : 'חצות')).join(''));
@@ -298,6 +302,8 @@ addActions({
   stSets: v => { update({ defSets: clamp((S.defSets || 3) + +v, 1, 8) }); render(); },
   stTheme: v => { update({ theme: v }); render(); },
   stWelcome: () => openWelcome(),
+  stMealDel: v => { const m = (S.savedMeals || [])[+v]; if (!m) return; toast(`למחוק את "${m.name}"?`, { action: 'stMealDelYes', label: 'מחק', value: v }); },
+  stMealDelYes: v => { update({ savedMeals: (S.savedMeals || []).filter((_, i) => i !== +v) }); render(); toast('נמחק'); },
   stEvAsk: v => { update({ evAsk: +v }); render(); },
   async stCalSave() {
     const v = (document.getElementById('stCalUrl')?.value || '').trim().replace(/^webcal:\/\//i, 'https://');

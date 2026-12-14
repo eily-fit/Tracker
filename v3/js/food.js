@@ -140,9 +140,25 @@ const NUMW = { 'חצי': .5, 'אחד': 1, 'אחת': 1, 'שני': 2, 'שתי': 2,
 const PLURAL = { 'כפות הגשה': 'מנה', 'כף הגשה': 'מנה', 'כפות': 'כף', 'כפיות': 'כפית', 'כוסות': 'כוס', 'פרוסות': 'פרוסה', 'יחידות': 'יחידה', 'גביעים': 'גביע', 'מנות': 'מנה', 'קופסאות': 'קופסה', 'משולשים': 'משולש', 'פחיות': 'פחית', 'בקבוקים': 'בקבוק', 'שקיות': 'שקית', 'פרוסת': 'פרוסה', 'מנת': 'מנה', 'קופסת': 'קופסה', 'יחידת': 'יחידה' };
 const UNIT_WORDS = ['כפות הגשה', 'כף הגשה', 'גרם', 'ג', 'מל', 'מ״ל', 'כף', 'כפית', 'כוס', 'פרוסה', 'יחידה', 'גביע', 'מנה', 'קופסה', 'משולש', 'פחית', 'בקבוק', 'שקית', ...Object.keys(PLURAL)];
 
+const TENS = { 'עשרים': 20, 'שלושים': 30, 'ארבעים': 40, 'חמישים': 50, 'שישים': 60, 'שבעים': 70, 'שמונים': 80, 'תשעים': 90 };
+const ONES = { 'אחד': 1, 'אחת': 1, 'שתיים': 2, 'שניים': 2, 'שתי': 2, 'שני': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5, 'שש': 6, 'שישה': 6, 'שבע': 7, 'שבעה': 7, 'שמונה': 8, 'תשע': 9, 'תשעה': 9 };
+const BIG = { 'מאה': 100, 'מאתיים': 200, 'שלוש מאות': 300, 'ארבע מאות': 400, 'חמש מאות': 500 };
+/* "עשרים ושמונה" → 28, "מאה וחמישים" → 150, "שמונה אחוז" → 8%: said numbers become digits first, so "ו" inside them is not a split */
+export function wordsToNumbers(t) {
+  let s = ' ' + String(t) + ' ';
+  const tens = Object.keys(TENS).join('|'), ones = Object.keys(ONES).sort((a, b) => b.length - a.length).join('|'), big = Object.keys(BIG).sort((a, b) => b.length - a.length).join('|');
+  s = s.replace(new RegExp(`(?<=\\s)(${big})\\s+ו(${tens})(?:\\s+ו(${ones}))?(?=\\s|[,.])`, 'g'), (m, b, t2, o) => BIG[b] + TENS[t2] + (o ? ONES[o] : 0));
+  s = s.replace(new RegExp(`(?<=\\s)(${big})\\s+ו(${ones})(?=\\s|[,.])`, 'g'), (m, b, o) => BIG[b] + ONES[o]);
+  s = s.replace(new RegExp(`(?<=\\s)(${tens})\\s+ו(${ones})(?=\\s|[,.])`, 'g'), (m, t2, o) => TENS[t2] + ONES[o]);
+  s = s.replace(new RegExp(`(?<=\\s)(${tens}|${big})(?=\\s|[,.])`, 'g'), m => TENS[m] || BIG[m]);
+  s = s.replace(new RegExp(`(?<=\\s)(${ones})\\s+אחוז`, 'g'), (m, o) => ONES[o] + '%');
+  s = s.replace(/(\d+(?:[.,]\d+)?)\s*אחוז/g, '$1%');
+  return s.trim();
+}
+
 export function parse(text) {
-  const segs = String(text).replace(/אכלתי|שתיתי|היום|בערך/g, ' ')
-    .split(/,|\n|\.\s|\.$|\s+ו(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/)
+  const segs = wordsToNumbers(text).replace(/אכלתי|שתיתי|היום|בערך/g, ' ')
+    .split(/,|:|\n|\.\s|\.$|\s+ו(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/)
     .map(s => s.replace(/^[\s.!?;:״"'׳-]+|[\s.!?;:״"'׳-]+$/g, '').replace(/^ו(?=\d|שתי|שני|שלוש|ארבע|חמש|חצי|אחד|אחת|כוס|כפ|פרוס|קופס|גביע)/, '').trim())
     .filter(s => /[א-ת\w]{2}/.test(s));      /* a lone "." from dictation is not a food */
   const out = [];
@@ -153,7 +169,7 @@ export function parse(text) {
     else for (const w in NUMW) if (s.includes(' ' + w + ' ')) { q = NUMW[w]; s = s.replace(' ' + w + ' ', ' '); break; }
     for (const w of UNIT_WORDS) if (s.includes(' ' + w + ' ')) { uw = PLURAL[w] === undefined ? w : PLURAL[w]; s = s.replace(' ' + w + ' ', ' '); break; }
     const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
-    const hit = search(query, 1)[0];
+    const hit = search(query, 1)[0] || (/^ו[א-ת]{2}/.test(query) ? search(query.slice(1), 1)[0] : null);   /* "וקפה" = "קפה" */
     if (!hit) { out.push({ unknown: true, text: seg.trim() }); continue; }
     const units = unitsOf(hit.id);
     let unit = null;
