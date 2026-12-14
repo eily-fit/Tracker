@@ -443,3 +443,4 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .fold-meal b{font-size:16px}.fold-meal b .i{color:var(--vi);width:15px;height:15px;vertical-align:-2px}.fold-meal small{display:block;color:var(--mute);font-size:13px;margin-top:3px;line-height:1.45}
 .fold-meal em{font-style:normal;white-space:nowrap;color:var(--mute);font-size:13px}.fold-meal em b{color:var(--ink,#fff);font-size:17px}
 .fold-h{margin-top:10px;font-weight:700;color:var(--vi)}
+.fold-cat{display:inline-block;background:var(--sel);color:var(--vi);border-radius:6px;padding:0 6px;font-size:12px;margin-inline-end:4px}

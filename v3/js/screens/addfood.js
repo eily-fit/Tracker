@@ -48,16 +48,30 @@ function savedStep(a) {
   const all = S.savedMeals || [], cats = [...MEALS, ...(all.some(m => catOf(m) === 'אחרות') ? ['אחרות'] : [])];
   const has = c => all.some(m => catOf(m) === c);
   const tab = cats.includes(a.fTab) ? a.fTab : has(a.meal) ? a.meal : cats.find(has) || a.meal;
-  const list = all.map((m, j) => ({ m, j })).filter(x => catOf(x.m) === tab);
+  a.fCur = tab;
   return {
     back: ['adToType'], title: 'הארוחות הקבועות שלי',
     body: `<div class="seg fold-tabs">${cats.map(c => `<button type="button" class="${tab === c ? 'on' : ''}" data-a="adFTab" data-v="${c}">${c}<small class="nums">${all.filter(m => catOf(m) === c).length}</small></button>`).join('')}</div>
-    ${list.length ? list.map(({ m, j }) => `<button type="button" class="fold-meal" data-a="adSaved" data-v="${j}"><span><b>${ic('star')} ${esc(m.name)}</b><small>${esc(m.items.map(x => x.n).join(' · '))}</small></span><em><b class="nums">${fmt(mealK(m))}</b> קל׳</em></button>`).join('')
-      : `<div class="soon">אין עדיין ארוחות קבועות בתיקייה של ${tab}.<br>כשבונים ארוחה, לוחצים "שמור גם כארוחה קבועה" ובוחרים תיקייה.</div>`}
+    <div class="inp" style="margin-top:8px">${ic('search')}<input id="adFq" value="${esc(a.fq || '')}" placeholder="חפש ארוחה קבועה (שם או מה יש בה)" autocomplete="off" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:42px;min-width:0"></div>
+    <div id="foldList">${foldList(a)}</div>
     <div class="lbl" style="margin-top:4px">לחיצה על ארוחה מוסיפה אותה ל:</div>${mealChips(a)}`,
     foot: ''
   };
 }
+/* the meals of the open folder, or, while searching, matches from every folder */
+function foldList(a) {
+  const q = normName(a.fq || '').toLowerCase(), all = S.savedMeals || [];
+  const hit = m => normName(m.name + ' ' + m.items.map(x => x.n).join(' ')).toLowerCase().includes(q);
+  const list = all.map((m, j) => ({ m, j })).filter(x => q ? hit(x.m) : catOf(x.m) === a.fCur);
+  if (!list.length) return q ? `<div class="soon">לא מצאתי ארוחה קבועה עם "${esc(a.fq)}".</div>`
+    : `<div class="soon">אין עדיין ארוחות קבועות בתיקייה של ${a.fCur}.<br>כשבונים ארוחה, לוחצים "שמור גם כארוחה קבועה" ובוחרים תיקייה.</div>`;
+  return list.map(({ m, j }) => `<button type="button" class="fold-meal" data-a="adSaved" data-v="${j}"><span><b>${ic('star')} ${esc(m.name)}</b><small>${q ? `<span class="fold-cat">${catOf(m)}</span> ` : ''}${esc(m.items.map(x => x.n).join(' · '))}</small></span><em><b class="nums">${fmt(mealK(m))}</b> קל׳</em></button>`).join('');
+}
+document.addEventListener('input', e => {
+  if (!add || e.target.id !== 'adFq') return;
+  add.fq = e.target.value;
+  const el = document.getElementById('foldList'); if (el) el.innerHTML = foldList(add);
+});
 const catChips = (on, action) => `<div class="chips">${MEALS.map(m => `<button type="button" class="chip${on === m ? ' on' : ''}" data-a="${action}" data-v="${m}">${m}</button>`).join('')}</div>`;
 
 const mealChips = a => `<div class="chips">${MEALS.map(m => `<button type="button" class="chip${a.meal === m ? ' on' : ''}" data-a="adMeal" data-v="${m}">${m}</button>`).join('')}</div>`;
@@ -322,8 +336,8 @@ addActions({
   adParse: () => doParse(),
   adPick: v => { add.items.push(makeItem(+v)); add.text = ''; add.step = 'items'; rerender(); },
   adRecent: v => { const r = S.recent[+v]; add.items.push(makeItem(r.id, r.u, r.q)); add.step = 'items'; rerender(); },
-  adFolder: () => { add.step = 'saved'; add.fTab = null; rerender(); },
-  adFTab: v => { add.fTab = v; rerender(); },
+  adFolder: () => { add.step = 'saved'; add.fTab = null; add.fq = ''; rerender(); },
+  adFTab: v => { add.fTab = v; add.fq = ''; rerender(); },
   adToType: () => { add.step = 'type'; rerender(); },
   adKeepCat: v => { add.keepCat = v; rerender(); },
   adToItems: () => { add.step = 'items'; rerender(); },
