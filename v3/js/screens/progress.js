@@ -42,6 +42,7 @@ export function progressScreen() {
   if (P.view === 'measures') return measuresView();
   if (P.view === 'photos') return photosView();
   if (P.view === 'compare') return compareView();
+  if (P.view === 'metric') return metricView();
   return mainView();
 }
 
@@ -58,11 +59,52 @@ function mainView() {
     : '<div style="font-size:18px;font-weight:700">עוד אין שקילות</div><div class="lbl" style="color:#c9c1e6">שוקלים פעם או פעמיים בשבוע, והממוצע מראה את המגמה האמיתית</div>'}
   </div>
   <div class="grid2"><button type="button" class="btn v" data-a="prWeigh">${ic('scale')} שקילה</button><button type="button" class="btn" data-a="prCheckin">${ic('ruler')} צ׳ק־אין שבועי</button></div>
-  ${wa.length > 1 ? `<div class="card"><div class="t">משקל, ממוצע שבועי</div><div class="fig">${line(wa.map(w => w.kg), '#9d8cff', 'g1')}</div><div class="lbl" dir="ltr" style="display:flex;justify-content:space-between"><span class="nums">${short(wa[0].week)}</span><span class="nums">${short(wa[wa.length - 1].week)}</span></div></div>` : ''}
+  ${wa.length > 1 ? `<div class="card tapc" data-a="prMetric" data-v="weight" role="button" tabindex="0"><div class="t">משקל, ממוצע שבועי<span class="lbl">${ic('back')}</span></div><div class="fig">${line(wa.map(w => w.kg), '#9d8cff', 'g1')}</div><div class="lbl" dir="ltr" style="display:flex;justify-content:space-between"><span class="nums">${short(wa[0].week)}</span><span class="nums">${short(wa[wa.length - 1].week)}</span></div><div class="lbl">כל נקודה היא ממוצע של שבוע. לחיצה פותחת את כל הפרטים.</div></div>` : ''}
   ${S.mshow.filter(k => S.mkeys.includes(k) && (S.measures[k] || []).length < 2).length ? `<div class="lbl" style="text-align:center">גרף של ${S.mshow.filter(k => S.mkeys.includes(k) && (S.measures[k] || []).length < 2).map(esc).join(', ')} יופיע אחרי שתי מדידות</div>` : ''}
-  ${graphs.map((k, j) => { const L = S.measures[k].slice(-12); return `<div class="card"><div class="t">היקף ${esc(k)}<span class="lbl">${N(L[L.length - 1].cm)} ס״מ</span></div><div class="fig" style="height:80px">${line(L.map(x => x.cm), COLORS[j % 4], 'gm' + j, 80)}</div></div>`; }).join('')}
+  ${graphs.map((k, j) => { const L = S.measures[k].slice(-12); return `<div class="card tapc" data-a="prMetric" data-v="${esc(k)}" role="button" tabindex="0"><div class="t">היקף ${esc(k)}<span class="lbl">${N(L[L.length - 1].cm)} ס״מ ${ic('back')}</span></div><div class="fig" style="height:80px">${line(L.map(x => x.cm), COLORS[j % 4], 'gm' + j, 80)}</div></div>`; }).join('')}
   ${photoStrip()}
   <div class="grid2"><button type="button" class="tile" data-a="prView" data-v="photos">${ic('cam')}<span>תמונות</span></button><button type="button" class="tile" data-a="prView" data-v="measures">${ic('ruler')}<span>מדידות</span></button></div>`;
+}
+
+/* ---------- one measure on its own page: the graph with every point, numbers, and the full list ---------- */
+function metricPoints() {
+  const m = P.metric, from = P.mRange === 'month' ? addDaysIso(isoToday(), -31) : P.mRange === 'q' ? addDaysIso(isoToday(), -92) : '';
+  if (m === 'weight') {
+    if (P.mWeekly !== false) {
+      const g = {};
+      for (const w of S.weights) if (w.d >= from) (g[weekOf(w.d)] = g[weekOf(w.d)] || []).push(w);
+      return Object.keys(g).sort().map(k => ({ d: k, v: +(g[k].reduce((a, w) => a + w.kg, 0) / g[k].length).toFixed(1), n: g[k].length, sub: g[k].map(w => `${short(w.d)}: ${w.kg}`).join(' · ') }));
+    }
+    return sortedWeights().filter(w => w.d >= from).map(w => ({ d: w.d, v: w.kg }));
+  }
+  return [...(S.measures[m] || [])].sort((a, b) => a.d.localeCompare(b.d)).filter(x => x.d >= from).map(x => ({ d: x.d, v: x.cm }));
+}
+
+function metricView() {
+  const m = P.metric, isW = m === 'weight', unit = isW ? 'ק״ג' : 'ס״מ', pts = metricPoints();
+  const color = isW ? 'var(--vi)' : COLORS[Math.max(0, S.mkeys.indexOf(m)) % 4];
+  const first = pts[0], last = pts[pts.length - 1], vals = pts.map(p => p.v);
+  const ch = first && last && pts.length > 1 ? +(last.v - first.v).toFixed(1) : null;
+  const sel = pts[P.mSel ?? pts.length - 1];
+  /* points as tappable dots on top of the line */
+  let chart = '';
+  if (pts.length > 1) {
+    const mn = Math.min(...vals), mx = Math.max(...vals), pad = (mx - mn) * .15 || .5, lo = mn - pad, hi = mx + pad;
+    const X = j => 4 + j * 92 / (pts.length - 1), Y = v => 88 - (v - lo) / (hi - lo) * 80;
+    chart = `<div class="mchart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map((p, j) => `${X(j).toFixed(2)},${Y(p.v).toFixed(2)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" style="stroke:${color}"/></svg>
+      ${pts.map((p, j) => `<button type="button" class="mdot${p === sel ? ' on' : ''}" style="left:${X(j).toFixed(2)}%;top:${Y(p.v).toFixed(2)}%;--c:${color}" data-a="prMSel" data-v="${j}" aria-label="${short(p.d)}: ${p.v} ${unit}"></button>`).join('')}
+      <span class="mlab hi nums">${mx}</span><span class="mlab lo nums">${mn}</span></div>
+      <div class="lbl" dir="ltr" style="display:flex;justify-content:space-between"><span class="nums">${short(first.d)}</span><span class="nums">${short(last.d)}</span></div>`;
+  }
+  const rows = [...pts].reverse().map((p, i, arr) => { const prev = arr[i + 1], d = prev ? +(p.v - prev.v).toFixed(1) : null;
+    return `<div class="it mrow"><div class="tx"><b class="nums">${isW && P.mWeekly !== false ? 'שבוע של ' + short(p.d) : short(p.d)}</b>${p.n ? `<small>${p.n === 1 ? 'שקילה אחת' : p.n + ' שקילות'}: ${esc(p.sub)}</small>` : ''}</div><em><b class="nums">${p.v}</b> ${unit}${d ? ` <span class="md-d ${d > 0 ? 'up' : 'dn'}">${N((d > 0 ? '+' : '−') + Math.abs(d))}</span>` : ''}</em></div>`; }).join('');
+  return `${headerBack('התקדמות', isW ? 'משקל' : 'היקף ' + esc(m), 'prView', 'main')}
+  <div class="seg">${[['month', 'חודש'], ['q', '3 חודשים'], ['all', 'הכל']].map(([k, t]) => `<button type="button" class="${(P.mRange || 'all') === k ? 'on' : ''}" data-a="prMRange" data-v="${k}">${t}</button>`).join('')}</div>
+  ${isW ? `<div class="seg">${[['w', 'ממוצע שבועי'], ['d', 'כל שקילה']].map(([k, t]) => `<button type="button" class="${(P.mWeekly !== false) === (k === 'w') ? 'on' : ''}" data-a="prMWeekly" data-v="${k}">${t}</button>`).join('')}</div>` : ''}
+  ${pts.length ? `<div class="mstats"><div><small>התחלה</small><b class="nums">${first.v}</b></div><div><small>עכשיו</small><b class="nums">${last.v}</b></div><div><small>שינוי</small><b class="nums" style="color:${ch > 0 ? 'var(--pk)' : ch < 0 ? '#5fd0ff' : 'inherit'}">${ch == null ? '—' : (ch > 0 ? '+' : ch < 0 ? '−' : '') + Math.abs(ch)}</b></div></div>` : ''}
+  ${pts.length > 1 ? `<div class="card">${sel ? `<div class="msel"><b class="nums">${sel.v} ${unit}</b><span>${isW && sel.n ? (sel.n === 1 ? `שקילה אחת בשבוע של ${short(sel.d)}` : `ממוצע של ${sel.n} שקילות בשבוע של ${short(sel.d)}`) : short(sel.d)}</span></div>` : ''}${chart}<div class="lbl">לוחצים על נקודה כדי לראות את המספר שלה.</div></div>`
+    : `<div class="soon">${pts.length ? 'צריך עוד מדידה אחת כדי לראות גרף.' : 'אין מדידות בתקופה הזאת.'}</div>`}
+  ${rows ? `<div class="card" style="padding:4px 14px">${rows}</div>` : ''}`;
 }
 
 /* the latest photos, next to the graphs */
@@ -255,6 +297,10 @@ document.addEventListener('change', async e => {
 /* ---------- actions ---------- */
 addActions({
   prView: v => { P.view = v; render(); $('#scr').scrollTop = 0; },
+  prMetric: v => { P.metric = v; P.mSel = null; P.view = 'metric'; render(); $('#scr').scrollTop = 0; },
+  prMSel: v => { P.mSel = +v; render(); },
+  prMRange: v => { P.mRange = v; P.mSel = null; render(); },
+  prMWeekly: v => { P.mWeekly = v === 'w'; P.mSel = null; render(); },
   prFilter: v => { P.filter = v; render(); },
   prType: v => { P.ptype = v; render(); },
   prCmp: v => { P.cmp = v; render(); },

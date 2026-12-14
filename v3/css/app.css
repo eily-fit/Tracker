@@ -408,3 +408,15 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 .rpill b{font-size:20px}
 .lc-sets .lc-kg{color:var(--ink);font-weight:600;font-size:13.5px;margin-top:2px}
 .rpill{touch-action:none;cursor:grab}
+/* progress: one measure's page */
+.tapc{cursor:pointer}.tapc .t .i{width:16px;height:16px;transform:rotate(180deg);vertical-align:middle;color:var(--mute)}
+.mstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mstats>div{background:var(--card);border-radius:14px;padding:10px;text-align:center}.mstats small{display:block;color:var(--mute);font-size:12px}.mstats b{font-size:20px}
+.mchart{position:relative;height:190px;margin:8px 4px 6px}.mchart svg{position:absolute;inset:0;width:100%;height:100%}
+.mdot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:0;background:none;padding:0;cursor:pointer}
+.mdot::after{content:'';position:absolute;left:8px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--card)}
+.mdot.on::after{left:5px;top:5px;width:16px;height:16px;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
+.mlab{position:absolute;inset-inline-end:0;font-size:11px;color:var(--mute)}.mlab.hi{top:-4px}.mlab.lo{bottom:-4px}
+.msel{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.msel b{font-size:22px}.msel span{color:var(--mute);font-size:13px}
+.mrow em{white-space:nowrap;font-style:normal;font-size:14px}.mrow em b{font-size:17px}.mrow .tx small{font-size:12px}
+.mrow em{display:flex!important;flex-direction:row!important;align-items:baseline;gap:5px}.mrow em .md-d{margin:0}
