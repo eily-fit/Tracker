@@ -29,12 +29,12 @@ function menuSheet() {
     body: `${head}<div class="fm-list">${MEALS.filter(m => m !== M.meal).map(m => `<button type="button" data-a="fmToMeal" data-v="${m}">${m}</button>`).join('')}</div>`
   };
   if (M.step === 'day') return {
-    back: ['fmStep', 'main'], title: 'לאיזה יום להעביר?',
-    body: `${head}<div class="fm-days">${[-1, 1].map(n => { const d = shift(session.day.iso, n); return `<button type="button" class="chip${M.date === d ? ' on' : ''}" data-a="fmDate" data-v="${d}">${n < 0 ? 'יום קודם' : 'יום הבא'} · ${N(dm(d))}</button>`; }).join('')}</div>
+    back: ['fmStep', 'main'], title: M.copy ? 'לאן לשכפל?' : 'לאיזה יום להעביר?',
+    body: `${head}<div class="fm-days">${(M.copy ? [-1, 0, 1] : [-1, 1]).map(n => { const d = shift(session.day.iso, n); return `<button type="button" class="chip${M.date === d ? ' on' : ''}" data-a="fmDate" data-v="${d}">${n < 0 ? 'יום קודם' : n ? 'יום הבא' : 'אותו יום'} · ${N(dm(d))}</button>`; }).join('')}</div>
     <label class="lbl" style="display:block;margin-top:6px">או בחר תאריך<input id="fmDate" type="date" value="${M.date}" style="display:block;width:100%;margin-top:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:inherit;font:16px Heebo,sans-serif;min-height:46px;padding:0 12px"></label>
     <div class="lbl" style="margin-top:10px">לאיזו ארוחה באותו יום?</div>
     <div class="chips">${MEALS.map(m => `<button type="button" class="chip${M.to === m ? ' on' : ''}" data-a="fmTo" data-v="${m}">${m}</button>`).join('')}</div>`,
-    foot: `<button type="button" class="btn v" data-a="fmToDay">העבר ל${M.to} · ${N(dm(M.date))}</button>`
+    foot: `<button type="button" class="btn v" data-a="${M.copy ? 'fmCopyOk' : 'fmToDay'}">${M.copy ? 'שכפל' : 'העבר'} ל${M.to} · ${N(dm(M.date))}</button>`
   };
   if (M.step === 'save') return {
     back: ['fmStep', 'main'], title: 'שמור כארוחה קבועה',
@@ -58,6 +58,7 @@ function menuSheet() {
     title: esc(M.name),
     body: `${head}<div class="fm-list">
       <button type="button" data-a="fmQty">${ic('swap')}<span>שנה כמות</span></button>
+      <button type="button" data-a="fmCopy">${ic('plus')}<span>${M.kind === 'g' ? 'שכפל את הארוחה' : 'שכפל'}</span></button>
       <button type="button" data-a="fmStep" data-v="meal">${ic('bowl')}<span>העבר לארוחה אחרת</span></button>
       <button type="button" data-a="fmStep" data-v="day">${ic('book')}<span>העבר ליום אחר</span></button>
       <button type="button" data-a="fmSave">${ic('star')}<span>שמור כארוחה קבועה</span></button>
@@ -80,7 +81,22 @@ document.addEventListener('input', e => { if (M && e.target.id === 'fmSaveName')
 document.addEventListener('input', e => { if (M && e.target.id === 'fmDate' && e.target.value) { M.date = e.target.value; render(); } });
 
 addActions({
-  fmStep: v => { M.step = v; render(); },
+  fmStep: v => { M.step = v; M.copy = false; if (v === 'day' && M.date === session.day.iso) M.date = shift(session.day.iso, 1); render(); },
+  /* a copy of the line or the whole meal, to any day and meal; the original stays where it is */
+  fmCopy: () => { M.copy = true; M.date = session.day.iso; M.to = M.meal; M.step = 'day'; render(); },
+  async fmCopyOk() {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(M.date)) return toast('בחר תאריך');
+    const g = 'g' + Date.now().toString(36), its = items().map(x => { const y = structuredClone(x); if (M.kind === 'g') y.g = g; else { delete y.g; delete y.gn; } return y; });
+    if (M.date === session.day.iso) { session.day.meals[M.to].unshift(...its); session.open = M.to; dayChanged(); return done(`שוכפל ל${M.to}`); }
+    const uid = session.user.uid;
+    try {
+      const doc = (await loadDay(uid, M.date)) || {};
+      const meals = Object.fromEntries(MEALS.map(m => [m, (doc.meals && doc.meals[m]) || []]));
+      meals[M.to] = [...its, ...meals[M.to]];
+      await saveDay(uid, M.date, { meals });
+    } catch (_) { return toast('לא הצלחתי לשכפל. בדוק חיבור ונסה שוב'); }
+    done(`שוכפל ל${M.to} ב־${dm(M.date)}`);
+  },
   fmCat: v => { M.saveName = document.getElementById('fmSaveName')?.value ?? M.saveName; M.cat = v; render(); },
   fmSave: () => { M.saveName = M.kind === 'g' ? M.name : ''; M.step = 'save'; render(); setTimeout(() => document.getElementById('fmSaveName')?.focus(), 60); },
   fmSaveOk: () => {
