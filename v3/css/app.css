@@ -447,3 +447,5 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .qrow .qlab{background:none;border:0;color:inherit;font:inherit;padding:2px 4px;text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer;min-width:0;width:auto;height:auto}
 .qrow .qlab{display:inline-flex;align-items:center;gap:4px;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:3px 8px;background:var(--card2)}.qrow .qlab .qcar{font-size:11px;opacity:.7}
 .qrow .qlab{white-space:nowrap;flex:0 1 auto;border-color:var(--edge);font-size:14px}
+.oilrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.oilrow .chip{min-height:34px}
+.my-tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--sel);color:var(--vi);vertical-align:2px}

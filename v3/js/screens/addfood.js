@@ -3,7 +3,7 @@
    The same sheet edits an item that is already saved (opened from the home screen). */
 import { S, session, MEALS, update, dayChanged } from '../state.js';
 import { serverOn, call, toBase64, shrinkPhoto } from '../server.js';
-import { aiItem, search, parse, makeItem, setUnitPrefs, retype, vagueAsk, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate, nameOf } from '../food.js';
+import { aiItem, search, parse, makeItem, setUnitPrefs, retype, vagueAsk, setMyFoods, foodKey, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate, nameOf } from '../food.js';
 import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 
 let add = null;   // { step, text, items, meal, ed, editing: {meal, idx} | null }
@@ -15,7 +15,7 @@ export function autoMeal() {
 }
 
 export function openAdd(meal, focus = true) {
-  setUnitPrefs(S.unitPref);
+  setUnitPrefs(S.unitPref); setMyFoods(S.myFoods);
   add = { step: 'type', text: '', items: [], meal: meal || autoMeal(), ed: 0, editing: null };
   session.sheet = addSheet;
   session.render();
@@ -122,11 +122,12 @@ function itemsStep(a) {
     title: `${a.meal} · ${N(fmt(totalK(a.items)))} קל׳`,
     body: `${mealChips(a)}<div class="card" style="background:var(--card2);padding:4px 14px">${a.items.map((x, j) => x.unknown
       ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button>${serverOn() ? `<button type="button" class="chip" data-a="adAiOne" data-v="${j}">${ic('star')}AI</button>` : ''}<button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
-      : `<div class="it" style="border-bottom:1px solid var(--line)"><div class="tx"><button type="button" data-a="adEdit" data-v="${j}" style="background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : ''}</b></button>
+      : `<div class="it" style="border-bottom:1px solid var(--line)"><div class="tx"><button type="button" data-a="adEdit" data-v="${j}" style="background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : x.my ? ' <span class="my-tag">שלי</span>' : ''}</b></button>
           <div class="qrow"><button type="button" data-a="adQtyAt" data-v="${j}:-1" aria-label="פחות">−</button><button type="button" class="qlab" data-a="adEdit" data-v="${j}" aria-label="שנה מידה או יחידה">${esc(labelOf(x))}<span class="qcar">▾</span></button><button type="button" data-a="adQtyAt" data-v="${j}:1" aria-label="יותר">+</button></div>
           ${x.opts ? `<div class="lbl" style="margin-top:6px">${vagueAsk(x.vw)}</div><div class="chips vq">${x.opts.map(id => `<button type="button" class="chip${id === x.id ? ' on' : ''}" data-a="adKind1" data-v="${j}:${id}">${esc(nameOf(id).replace(/\s*\(.*\)$/, ''))}</button>`).join('')}</div>` : ''}</div>
           <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><em class="nums">${fmt(kcalOf(x))}</em><button type="button" class="ib sm3" data-a="adDelRow" data-v="${j}" aria-label="הסר את ${esc(x.n)}">${ic('trash')}</button></span></div>`).join('')}</div>
     ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. מתקנים כמות עם − ו־+, או לוחצים על השם.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
+    <div class="oilrow"><span>שמן לבישול:</span><button type="button" class="chip" data-a="adOil" data-v="כף">+ כף</button><button type="button" class="chip" data-a="adOil" data-v="כפית">+ כפית</button><button type="button" class="chip" data-a="adOil" data-v="ספריי">+ ספריי</button></div>
     <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>
     ${!a.editing && a.items.some(x => !x.unknown) ? `<button type="button" class="wq-opt${a.keep ? ' on' : ''}" data-a="adKeep" style="margin-top:4px"><span><b>${ic('star')} שמור גם כארוחה קבועה</b><small>בפעם הבאה מוסיפים אותה בלחיצה אחת, או אומרים את השם שלה</small></span>${a.keep ? ic('check') : ''}</button>` : ''}
  ${a.keep && !a.editing ? `<div class="lbl">באיזו תיקייה לשמור אותה?</div>${catChips(a.keepCat || a.meal, 'adKeepCat')}` : ''}
@@ -208,7 +209,7 @@ function saveToMeal() {
     items.forEach(x => { x.g = g; x.gn = gn; });
   }
   meal.unshift(...items);                                  // newest on top
-  const recent = [...items.filter(x => !x.ai).map(x => ({ id: x.id, u: x.u, q: x.q })), ...(S.recent || [])]
+  const recent = [...items.filter(x => !x.ai && x.id !== 'ai').map(x => ({ id: x.id, u: x.u, q: x.q })), ...(S.recent || [])]
     .filter((r, i, arr) => arr.findIndex(y => y.id === r.id) === i).slice(0, 12);
   update({ recent });
   dayChanged();
@@ -248,7 +249,7 @@ async function doParse() {
   if (missing.length && serverOn()) {
     add.step = 'type';
     await busy('מחפש את מה שלא במאגר…', async () => {
-      try { takeAI(await call('food', { text: missing.map(x => x.text).join(', ') })); }
+      try { takeAI(await call('food', { text: missing.map(x => x.text).join(', ') }), missing.map(x => x.text)); }
       catch (e) { add.items.push(...missing); throw e; }
     });
   } else add.items.push(...missing);
@@ -262,12 +263,18 @@ async function busy(label, job) {
   catch (e) { toast(e.message || 'משהו השתבש'); }
   finally { if (add) { add.busy = ''; rerender(); } }
 }
-function takeAI(res) {
+function takeAI(res, asked) {
   add.items.push(...res.items.map(aiItem));
+  if (asked) {                     // keep what the AI said in the user's own list: next time it comes from there, free
+    const my = { ...(S.myFoods || {}) }, keep = (k, x) => { if (k && k.length >= 2) my[k] = { n: x.n, per: x.per.slice(0, 4), g: x.g }; };
+    res.items.forEach((x, i) => { keep(foodKey(x.n), x); if (asked.length === res.items.length) keep(foodKey(asked[i]), x); });
+    const keys = Object.keys(my); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(k => delete my[k]);
+    update({ myFoods: my }); setMyFoods(my);
+  }
   add.aiNote = res.note || '';
   add.text = ''; add.step = 'items';
 }
-const aiText = text => busy('ה־AI מעריך…', async () => takeAI(await call('food', { text })));
+const aiText = text => busy('ה־AI מעריך…', async () => takeAI(await call('food', { text }), [text]));
 
 let rec = null;   // { mr, chunks, timer }
 async function startRec() {
@@ -367,6 +374,13 @@ addActions({
   adKind1: v => { const [j, id] = v.split(':').map(Number), x = add.items[j]; if (!x) return;
     const n = retype(x, id); n.vw = x.vw; n.opts = x.opts; if (x.g) { n.g = x.g; n.gn = x.gn; } add.items[j] = n;
     update({ unitPref: { ...(S.unitPref || {}), ['~' + x.vw]: id } }); setUnitPrefs(S.unitPref); rerender(); },
+  adOil: v => {
+    const id = v === 'ספריי' ? 4446 : 4443, u = v === 'ספריי' ? 'ריסוס ספריי' : v;
+    const same = add.items.find(x => x.id === id && x.u === u);
+    if (same) same.q += 1;
+    else { const it = makeItem(id); if (unitsOf(id).some(x => x[0] === u)) setUnit(it, u); it.q = 1; add.items.push(it); }
+    rerender(); toast(v === 'ספריי' ? 'נוסף ריסוס שמן' : `נוספה ${v} שמן`);
+  },
   adUnit: v => { const x = add.items[add.ed]; setUnit(x, v); if (x.id !== 'ai' && !x.old) { update({ unitPref: { ...(S.unitPref || {}), [x.id]: x.u } }); setUnitPrefs(S.unitPref); } rerender(); },
   adKinds: () => { add.step = 'kind'; rerender(); },
   adKind: v => { setKind(add.items[add.ed], +v); add.step = 'edit'; rerender(); },

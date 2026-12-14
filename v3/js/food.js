@@ -188,9 +188,32 @@ export function wordsToNumbers(t) {
   return s.trim();
 }
 
+/* dictation often comes without commas: "236 גרם עוף 270 גרם אורז 50 גרם תפוח אדמה".
+   When one piece holds more than one amount, cut it into one food per amount
+   (before each new amount when the amount comes first, after "amount + unit" when the food comes first). "5%" is not an amount. */
+const AMT = '\\d+(?:[.,]\\d+)?(?![\\d.,]|\\s*%)';
+let RUN_UNITS = null;
+function splitRuns(seg) {
+  const words = Object.keys(NUMW), lead = new RegExp('^\\s*ו?(?:\\d|(?:' + words.join('|') + ')(?![א-ת]))');
+  const amounts = (seg.match(new RegExp(AMT, 'g')) || []).length + (lead.test(seg) && !/^\s*ו?\d/.test(seg) ? 1 : 0);
+  if (amounts < 2) return [seg];
+  if (lead.test(seg)) return seg.replace(new RegExp('([א-ת׳"\'a-zA-Z%])\\s+(?=' + AMT + ')', 'g'), '$1\u0001').split('\u0001');
+  RUN_UNITS = RUN_UNITS || [...UNIT_WORDS].sort((a, b) => b.length - a.length).map(u => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return seg.replace(new RegExp('(' + AMT + '(?:\\s*(?:' + RUN_UNITS + ')(?![א-ת]))?)\\s+(?=[א-ת])(?!(?:' + RUN_UNITS + ')(?![א-ת]))', 'g'), '$1\u0001').split('\u0001');
+}
+
+/* foods the AI estimated once are kept in the user's own list, so the next time they come from there, not from the AI */
+let MY = {};
+export const setMyFoods = m => { MY = m || {}; };
+const COOK = /\s(מבושל|מבושלת|מבושלים|מבושלות|צלוי|צלויה|אפוי|אפויה|בתנור|על האש|מטוגן|מטוגנת|על הגריל|בגריל|ביתי|ביתית)$/;
+export const foodKey = t => norm(wordsToNumbers(String(t || ''))).replace(/\d+(?:[.,]\d+)?%?/g, ' ')
+  .replace(new RegExp('(^|\\s)(' + [...UNIT_WORDS].sort((a, b) => b.length - a.length).join('|') + ')(?=\\s|$)', 'g'), ' ')
+  .replace(/[()\-,.]/g, ' ').replace(/^\s*ו(?=[א-ת]{2})/, '').replace(/\s+/g, ' ').trim();
+
 export function parse(text) {
   const segs = wordsToNumbers(text).replace(/אכלתי|שתיתי|היום|בערך/g, ' ')
     .split(/,|:|\n|\.\s|\.$|\s+ו[-־]?(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/)
+    .flatMap(splitRuns)
     .map(s => s.replace(/^[\s.!?;:״"'׳-]+|[\s.!?;:״"'׳-]+$/g, '').replace(/^ו(?=\d|שתי|שני|שלוש|ארבע|חמש|חצי|אחד|אחת|כוס|כפ|פרוס|קופס|גביע)/, '').trim())
     .filter(s => /[א-ת\w]{2}/.test(s));      /* a lone "." from dictation is not a food */
   const out = [];
@@ -203,8 +226,14 @@ export function parse(text) {
     let sz = null;
     if (uw === 'פרוסה') { const z = s.match(/\s(דקה|דקות|בינונית|בינוניות|עבה|עבות)\s/); if (z) { sz = { דקות: 'דקה', בינוניות: 'בינונית', עבות: 'עבה' }[z[1]] || z[1]; s = s.replace(z[0], ' '); } }
     const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
-    const vq = query.replace(/^ו(?=[א-ת]{2})/, '');
-    const vague = VAGUE[vq] ? vq : null;
+    const vq = query.replace(/^ו(?=[א-ת]{2})/, ''), vq2 = vq.replace(COOK, '');
+    const mine = MY[foodKey(vq)];
+    if (mine) {                          // from the user's own list (the AI's answer from before)
+      const g = q != null && (!uw || isWeight(uw) || uw === 'גרם') ? q : Math.round((mine.g || 100) * (q || 1));
+      out.push({ id: 'ai', my: true, n: mine.n, u: 'גרם', gu: 1, q: Math.max(1, g), per: mine.per.slice(0, 4) });
+      continue;
+    }
+    const vague = VAGUE[vq] ? vq : VAGUE[vq2] ? vq2 : null;
     const hit = vague ? { id: VAGUE[vague].includes(+PREF['~' + vague]) ? +PREF['~' + vague] : VAGUE[vague][0] }
       : search(query, 1)[0] || (/^ו[א-ת]{2}/.test(query) ? search(query.slice(1), 1)[0] : null);   /* "וקפה" = "קפה" */
     if (!hit) { out.push({ unknown: true, text: seg.trim() }); continue; }
