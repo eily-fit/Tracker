@@ -23,4 +23,4 @@ export const ADMIN_EMAILS = ['eilybshimon@gmail.com'];
 /* The new, separate Google Apps Script (AI, calendar, food database). Added in stage 6. */
 export const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz2kVdz0njuSoQgIj1SBEPZXhTkiPvIaqrJ5VUl1W_naya6PuEWQmXUI1-DMR6SaayxIg/exec';
 
-export const VERSION = '3.16.0';
+export const VERSION = '3.16.1';

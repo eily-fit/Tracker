@@ -92,7 +92,8 @@ function itemsStep(a) {
           <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><em class="nums">${fmt(kcalOf(x))}</em><button type="button" class="ib sm3" data-a="adDelRow" data-v="${j}" aria-label="הסר את ${esc(x.n)}">${ic('trash')}</button></span></div>`).join('')}</div>
     ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. מתקנים כמות עם − ו־+, או לוחצים על השם.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
     <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>
-    ${a.items.filter(x => !x.unknown).length > 1 && !a.editing ? `<div class="lbl">הפריטים יישמרו יחד כארוחה אחת. שם לארוחה (לא חובה):</div><div class="inp"><input id="adGname" value="${esc(a.gname || '')}" placeholder="${esc(autoName(a.items.filter(x => !x.unknown)))}" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:40px;min-width:0"></div>` : ''}`,
+    ${!a.editing && a.items.some(x => !x.unknown) ? `<button type="button" class="wq-opt${a.keep ? ' on' : ''}" data-a="adKeep" style="margin-top:4px"><span><b>${ic('star')} שמור גם כארוחה קבועה</b><small>בפעם הבאה מוסיפים אותה בלחיצה אחת, או אומרים את השם שלה</small></span>${a.keep ? ic('check') : ''}</button>` : ''}
+    ${a.items.filter(x => !x.unknown).length > 1 && !a.editing || a.keep && !a.editing ? `<div class="lbl">${a.keep ? 'שם לארוחה הקבועה:' : 'הפריטים יישמרו יחד כארוחה אחת. שם לארוחה (לא חובה):'}</div><div class="inp"><input id="adGname" value="${esc(a.gname || '')}" placeholder="${esc(autoName(a.items.filter(x => !x.unknown)))}" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:40px;min-width:0"></div>` : ''}`,
     foot: `<button type="button" class="btn v" data-a="adSave">שמור ל${a.meal}</button>`
   };
 }
@@ -156,6 +157,14 @@ function saveToMeal() {
   const a = add, items = a.items.filter(x => !x.unknown);
   if (!items.length) { toast('אין מה לשמור'); return; }
   const meal = session.day.meals[a.meal];
+  let kept = '';
+  if (a.keep) {                                            // also a fixed meal, for next time
+    const name = (a.gname || '').trim() || autoName(items);
+    if (name.length < 2) { toast('תן שם לארוחה הקבועה'); return; }
+    const its = items.map(x => { const y = structuredClone(x); delete y.g; delete y.gn; return y; });
+    update({ savedMeals: [{ id: 'm' + Date.now().toString(36), name, items: its }, ...(S.savedMeals || []).filter(m => m.name !== name)].slice(0, 60) });
+    kept = name; a.gname = name;
+  }
   if (items.length > 1) {                                  // saved together = one meal, kept together
     const g = 'g' + Date.now().toString(36), gn = (a.gname || '').trim() || autoName(items);
     items.forEach(x => { x.g = g; x.gn = gn; });
@@ -168,7 +177,7 @@ function saveToMeal() {
   session.open = a.meal;
   const k = totalK(items);
   close();
-  toast(`נשמר ל${a.meal} · ${fmt(k)} קל׳`);
+  toast(kept ? `נשמר ל${a.meal}, וגם כארוחה קבועה "${kept}"` : `נשמר ל${a.meal} · ${fmt(k)} קל׳`);
 }
 
 /* ---------- turning text into items: the food list first, the AI for whatever it didn't find ---------- */
@@ -334,6 +343,7 @@ addActions({
     add.step = add.items.length ? 'items' : 'type';
     rerender();
   },
+  adKeep: () => { add.keep = !add.keep; rerender(); if (add.keep) setTimeout(() => document.getElementById('adGname')?.focus(), 60); },
   adSave: saveToMeal
 });
 
