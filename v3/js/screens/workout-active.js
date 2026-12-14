@@ -149,7 +149,7 @@ const pickList = () => {
   const { q, g, eq } = G.pick, t = q.trim();
   const U = usage(), L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (!eq || fitsEquip(x, eq)))
     .map((x, i) => [x, i]).sort((a, b) => (U[b[0].n] || 0) - (U[a[0].n] || 0) || a[1] - b[1]).map(a => a[0]);
-  return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}${U[x.n] ? ` · <b style="color:var(--vi)">עשית ${U[x.n]} פעמים</b>` : ''}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
+  return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
 };
 
 function pickerSheet() {
