@@ -79,16 +79,39 @@ const thumb = p => `<button type="button" class="photo" data-a="prPhoto" data-v=
 function measuresView() {
   const f = P.filter, today = isoToday();
   const from = f === 'week' ? weekOf(today) : f === 'month' ? addDaysIso(today, -30) : '';
-  const W = sortedWeights().reverse().filter(w => w.d >= from);
+  const allW = sortedWeights();
+  /* every date that has a weigh-in or a measurement, newest first: one row per date */
+  const dates = [...new Set([...allW.map(w => w.d), ...S.mkeys.flatMap(k => (S.measures[k] || []).map(x => x.d))])]
+    .filter(d => d >= from).sort().reverse();
+  const before = (list, d, val) => { const prev = list.filter(x => x.d < d).pop(); return prev ? val - prev.v : null; };
+  const delta = v => v == null || Math.abs(v) < 0.05 ? '' : `<span class="md-d ${v > 0 ? 'up' : 'dn'}">${N((v > 0 ? '+' : '−') + Math.abs(Math.round(v * 10) / 10))}</span>`;
+  const DN = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  const rows = dates.map(d => {
+    const w = allW.find(x => x.d === d);
+    const wd = w ? before(allW.map(x => ({ d: x.d, v: x.kg })), d, w.kg) : null;
+    const ms = S.mkeys.map(k => { const L = [...(S.measures[k] || [])].sort((a, b) => a.d.localeCompare(b.d)), m = L.find(x => x.d === d); return m ? { k, cm: m.cm, dd: before(L.map(x => ({ d: x.d, v: x.cm })), d, m.cm) } : null; }).filter(Boolean);
+    return `<div class="md-row"><div class="md-date"><b class="nums">${short(d)}</b><small>יום ${DN[new Date(d + 'T12:00:00').getDay()]}</small></div>
+      <div class="md-vals">${w ? `<div class="md-w"><b class="nums">${w.kg}</b> ק״ג ${delta(wd)}</div>` : '<div class="md-w lbl">בלי שקילה</div>'}
+      ${ms.length ? `<div class="md-ms">${ms.map(m => `<span>${esc(m.k)} <b class="nums">${m.cm}</b>${delta(m.dd)}</span>`).join('')}</div>` : ''}</div>
+      <button type="button" class="ib sm3" data-a="prDayMenu" data-v="${d}" aria-label="אפשרויות">${ic('dots')}</button></div>`;
+  }).join('');
   return `${headerBack('התקדמות', 'מדידות', 'prView', 'main', `<button type="button" class="chip" data-a="prCheckin">${ic('plus')}מדידה</button>`)}
   <div class="seg">${[['week', 'השבוע'], ['month', 'החודש'], ['all', 'הכל']].map(([k, t]) => `<button type="button" class="${f === k ? 'on' : ''}" data-a="prFilter" data-v="${k}">${t}</button>`).join('')}</div>
-  <div class="card"><div class="t">משקל</div>${W.length ? W.map(w => `<div class="it"><div class="tx"><b class="nums">${short(w.d)}</b></div><em style="display:flex;gap:10px;align-items:center">${N(w.kg)} ק״ג<button type="button" class="ib sm3" data-a="prDelW" data-v="${w.d}" aria-label="מחק שקילה">${ic('trash')}</button></em></div>`).join('') : `<div class="lbl">${f === 'week' ? 'השבוע עוד לא נשקלת.' : 'אין שקילות בתקופה הזאת.'}</div>`}</div>
-  ${S.mkeys.map(k => {
-    const L = [...(S.measures[k] || [])].reverse().filter(x => x.d >= from), on = S.mshow.includes(k);
-    return `<div class="card"><div class="t">היקף ${esc(k)}<span style="display:flex;gap:6px"><button type="button" class="chip sm4${on ? ' on' : ''}" data-a="prShow" data-v="${esc(k)}">${on ? 'בגרף' : 'להראות בגרף'}</button><button type="button" class="ib sm3" data-a="prDelKey" data-v="${esc(k)}" aria-label="הסר את ההיקף">${ic('trash')}</button></span></div>
-    ${L.length ? L.map(x => `<div class="it"><div class="tx"><b class="nums">${short(x.d)}</b></div><em>${N(x.cm)} ס״מ</em></div>`).join('') : '<div class="lbl">אין מדידה בתקופה הזאת.</div>'}</div>`;
-  }).join('')}
-  <div class="card"><div class="t">להוסיף היקף</div><div class="lbl">כל מה שחשוב לך: חזה, יד, ירך, כתפיים, צוואר…</div><div class="inp" style="margin-top:8px"><input id="prNewKey" placeholder="שם ההיקף" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"><button type="button" class="chip on" data-a="prAddKey">הוסף</button></div></div>`;
+  <div class="card" style="padding:4px 14px">${rows || `<div class="lbl" style="padding:12px 0">${f === 'week' ? 'השבוע עוד לא נמדדת.' : 'אין מדידות בתקופה הזאת.'}</div>`}</div>
+  <div class="lbl">כל שורה היא יום אחד: המשקל וההיקפים של אותו יום. המספר הקטן הוא השינוי מהפעם הקודמת.</div>
+  <div class="card"><div class="t">ההיקפים שלי</div>
+    ${S.mkeys.map(k => { const on = S.mshow.includes(k); return `<div class="it"><div class="tx"><b>${esc(k)}</b></div><span style="display:flex;gap:6px;align-items:center"><button type="button" class="chip sm4${on ? ' on' : ''}" data-a="prShow" data-v="${esc(k)}">${on ? 'בגרף' : 'להראות בגרף'}</button><button type="button" class="ib sm3" data-a="prDelKey" data-v="${esc(k)}" aria-label="הסר את ההיקף">${ic('trash')}</button></span></div>`; }).join('')}
+    <div class="inp" style="margin-top:8px"><input id="prNewKey" placeholder="להוסיף היקף: כתפיים, צוואר…" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:36px"><button type="button" class="chip on" data-a="prAddKey">הוסף</button></div></div>`;
+}
+
+/* ⋯ on a date: delete that day's weigh-in, or its measurements */
+function dayMenuSheet() {
+  const d = P.menuDay, w = S.weights.some(x => x.d === d), m = S.mkeys.some(k => (S.measures[k] || []).some(x => x.d === d));
+  return {
+    title: 'מדידות של ' + short(d),
+    body: `<div class="fm-list">${w ? `<button type="button" class="del" data-a="prDelW" data-v="${d}">${ic('trash')}<span>מחק את השקילה</span></button>` : ''}
+      ${m ? `<button type="button" class="del" data-a="prDelM" data-v="${d}">${ic('trash')}<span>מחק את ההיקפים של היום הזה</span></button>` : ''}</div>`
+  };
 }
 
 /* ---------- photos ---------- */
@@ -164,7 +187,7 @@ function checkinSheet() {
   if (st === 1) return {
     back, title: 'צ׳ק־אין שבועי',
     body: `${dots(1)}<div class="lbl">מודדים באותה נקודה כל שבוע. היקף שלא מדדת אפשר להשאיר ריק.</div>
-    ${S.mkeys.map(k => `<div class="it"><div class="tx"><b>היקף ${esc(k)}</b><small>ס״מ${lastCm(k) ? ` · בפעם הקודמת ${N(lastCm(k))}` : ' · פעם ראשונה'}</small></div><input class="tin" data-cm="${esc(k)}" type="number" inputmode="decimal" step="0.5" value="${P.cm[k] ?? ''}" placeholder="—" aria-label="היקף ${esc(k)} בסנטימטרים" style="width:90px;text-align:center;background:var(--card2);border:1px solid #3a3350;border-radius:10px;height:40px;font-size:17px"></div>`).join('')}`,
+    ${S.mkeys.map(k => `<div class="it"><div class="tx"><b>היקף ${esc(k)}</b><small>ס״מ${lastCm(k) ? ` · בפעם הקודמת ${N(lastCm(k))}` : ' · פעם ראשונה'}</small></div><div class="cmstep"><button type="button" data-a="prCmStep" data-v="${esc(k)}|-1" aria-label="פחות">−</button><input class="tin" data-cm="${esc(k)}" type="number" inputmode="decimal" step="0.5" value="${P.cm[k] ?? ''}" placeholder="—" aria-label="היקף ${esc(k)} בסנטימטרים"><button type="button" data-a="prCmStep" data-v="${esc(k)}|1" aria-label="יותר">+</button></div></div>`).join('')}`,
     foot: `<button class="btn v" type="button" data-a="prStep" data-v="2">הבא: תמונות</button>`
   };
   if (st === 2) return {
@@ -260,7 +283,20 @@ addActions({
     P.newPhotos.forEach(addPhoto);
     session.sheet = null; render(); toast('הצ׳ק־אין נשמר');
   },
-  prDelW: v => { S.weights = S.weights.filter(w => w.d !== v); profileChanged(); render(); toast('נמחקה'); },
+  prDelW: v => { S.weights = S.weights.filter(w => w.d !== v); profileChanged(); session.sheet = null; render(); toast('נמחקה'); },
+  prCmStep: v => {
+    const [key, d] = v.split('|'), cur = parseFloat(String(P.cm[key] ?? '').replace(',', '.'));
+    const base = isFinite(cur) ? cur + 0.5 * +d : (lastCm(key) || 0);
+    P.cm[key] = String(Math.max(0, Math.round(base * 2) / 2));
+    const el = document.querySelector(`[data-cm="${CSS.escape(key)}"]`);
+    if (el) el.value = P.cm[key]; else render();
+  },
+  prDayMenu: v => { P.menuDay = v; session.sheet = dayMenuSheet; render(); },
+  prDelM: v => toast('למחוק את ההיקפים של ' + short(v) + '?', { action: 'prDelMYes', label: 'מחק', value: v }),
+  prDelMYes: v => {
+    for (const k in S.measures) S.measures[k] = (S.measures[k] || []).filter(x => x.d !== v);
+    profileChanged(); session.sheet = null; render(); toast('נמחק');
+  },
   prShow: v => { S.mshow = S.mshow.includes(v) ? S.mshow.filter(k => k !== v) : [...S.mshow, v]; profileChanged(); render(); },
   prDelKey: v => toast(`להסיר את היקף ה${v}? המדידות שלו יימחקו`, { action: 'prDelKeyYes', label: 'כן, הסר', value: v }),
   prDelKeyYes: v => {
