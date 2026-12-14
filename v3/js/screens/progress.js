@@ -29,12 +29,21 @@ const weightNear = iso => {
   return best ? best.kg : null;
 };
 
+/* three steady numbers on every small graph: start, middle, end */
+function pinLabels(vals, pts, W, H) {
+  if (vals.length < 2) return '';
+  const idx = [...new Set([0, Math.floor((vals.length - 1) / 2), vals.length - 1])];
+  return idx.map(j => { const x = pts[j][0] / W * 100, y = pts[j][1] / H * 100, low = y < 40;
+    const side = j === 0 ? 'left:' + x.toFixed(1) + '%' : j === vals.length - 1 ? 'right:' + (100 - x).toFixed(1) + '%' : 'left:' + x.toFixed(1) + '%;transform:translateX(-50%)';
+    return `<span class="pinl nums" style="${side};${low ? 'top:calc(' + y.toFixed(1) + '% + 7px)' : 'bottom:calc(' + (100 - y).toFixed(1) + '% + 7px)'}">${+vals[j].toFixed(1)}</span>`; }).join('');
+}
+
 /* ---------- a simple line chart ---------- */
 function line(vals, color, id, H = 100) {
   const mn = Math.min(...vals) - .2, mx = Math.max(...vals) + .2, W = 300;
   const pts = vals.map((v, j) => [10 + j * (W - 20) / Math.max(vals.length - 1, 1), H - 10 - (v - mn) / (mx - mn) * (H - 26)]);
   const d = pts.map(p => p.map(x => x.toFixed(1)).join(',')).join(' ');
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="גרף"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><polygon points="10,${H} ${d} ${W - 10},${H}" fill="url(#${id})"/><polyline points="${d}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="${color}"/>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="גרף"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><polygon points="10,${H} ${d} ${W - 10},${H}" fill="url(#${id})"/><polyline points="${d}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="${color}"/>`).join('')}</svg>${pinLabels(vals, pts, W, H)}`;
 }
 
 /* ---------- screen ---------- */

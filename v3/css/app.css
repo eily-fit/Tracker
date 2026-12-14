@@ -420,3 +420,4 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 .msel{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.msel b{font-size:22px}.msel span{color:var(--mute);font-size:13px}
 .mrow em{white-space:nowrap;font-style:normal;font-size:14px}.mrow em b{font-size:17px}.mrow .tx small{font-size:12px}
 .mrow em{display:flex!important;flex-direction:row!important;align-items:baseline;gap:5px}.mrow em .md-d{margin:0}
+.pinl{position:absolute;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:8px;background:color-mix(in srgb,var(--card) 85%,transparent);white-space:nowrap;pointer-events:none}
