@@ -66,7 +66,9 @@ export function welcomeScreen() {
   const bar = `<div class="wq-bar">${STEPS.map((t, i) => `<span class="${i <= s ? 'on' : ''}">${t}</span>`).join('')}</div>`;
   const top = `<div class="wq-top">${s ? `<button type="button" class="ib back" data-a="wqBack" aria-label="חזרה">${ic('back')}</button>` : '<span></span>'}${S.onboarded ? `<button type="button" class="wq-skip" data-a="wqClose">סגור</button>` : `<button type="button" class="wq-skip" data-a="wqSkip">דלג</button>`}</div>`;
   return `<div class="wq">${top}${bar}<div class="wq-body">${[hello, details, goal, day, train, summary][s](d)}</div>
-  <div class="wq-foot"><button type="button" class="btn v" data-a="wqNext">${last ? 'בוא נתחיל' : s === 0 ? 'יאללה' : 'הבא'}</button></div></div>`;
+  <div class="wq-foot">${last && S.onboarded
+    ? `<button type="button" class="btn v" data-a="wqClose">סגור בלי לשנות כלום</button><button type="button" class="btn" data-a="wqApply" style="margin-top:8px;min-height:46px">עדכן את היעדים שלי לפי השאלון</button>`
+    : `<button type="button" class="btn v" data-a="wqNext">${last ? 'בוא נתחיל' : s === 0 ? 'יאללה' : 'הבא'}</button>`}</div></div>`;
 }
 
 const hello = d => `<h1 class="wq-h">ברוך הבא ל־FitPro</h1>
@@ -121,6 +123,7 @@ function summary(d) {
     <small>חלבון: <span class="nums">${t.gkg}</span> גרם לכל קילו משקל. ${t.weekly ? `בקצב הזה המשקל ${t.weekly > 0 ? 'יעלה' : 'ירד'} בערך <span class="nums">${Math.abs(t.weekly)}</span> ק״ג בשבוע.` : 'המשקל אמור להישאר יציב.'}</small>
     ${t.careful && PCT[d.goal][d.rate] < 0 ? '<small style="color:#ffd27a">לפי הגיל או המשקל, לא שמנו גירעון. אם בכל זאת רוצים לרדת, כדאי לדבר עם רופא או דיאטנית.</small>' : ''}
   </div>
+  ${S.onboarded ? `<div class="lbl" style="color:var(--vi)">שום דבר לא השתנה. ההגדרות שלך נשארות כמו שהן, אלא אם תלחץ למטה על "עדכן את היעדים שלי". עכשיו: ${N(fmt(S.goal))} קלוריות ו־${N(S.protein)} גרם חלבון.</div>` : ''}
   <div class="lbl">המספרים האלה הם נקודת התחלה. אחרי שבועיים־שלושה מסתכלים על ממוצע השקילות ומתקנים.</div>`;
 }
 
@@ -140,21 +143,22 @@ async function finish() {
   const d = W.d, t = targets(d);
   if (!t) return;
   const iso = todayIso(), kg = Math.round(+d.weight * 10) / 10;
-  const hadWeight = (S.weights || []).some(w => w.d === iso);
+  const hadWeight = (S.weights || []).some(w => w.d === iso), again = !!S.onboarded;
+  if (again) update({ welcomeUndo: { name: S.name, goal: S.goal, protein: S.protein, types: S.types, weekPlan: S.weekPlan, dayStart: S.dayStart, profile: S.profile || null } });
   update({
     name: d.name.trim(), goal: t.cal + W.adj, protein: t.prot + W.adjP,
     types: { ...(S.types || {}), strength: true, run: d.run, cardio: d.cardio },
     weekPlan: { ...(S.weekPlan || {}), strength: d.str, run: d.run ? d.runs : 0, cardio: d.cardio ? d.cars : 0 },
     dayStart: d.night ? 4 : 0,
     profile: { sex: d.sex, age: +d.age, height: +d.height, weight: kg, goal: d.goal, rate: d.rate, job: d.job, dur: d.dur, at: iso },
-    weights: hadWeight ? S.weights : [...(S.weights || []), { d: iso, kg }],
+    weights: hadWeight || again ? S.weights : [...(S.weights || []), { d: iso, kg }],
     onboarded: S.onboarded || iso
   });
   W = null; session.welcome = false; session.tab = 'home';
   if (session.day && session.day.iso !== todayIso()) await openDay(todayIso());   // the day start may have moved
   session.render();
   if (!S.toured) startTour();
-  else toast('היעדים עודכנו');
+  else toast('היעדים עודכנו לפי השאלון', { action: 'wqUndo', label: 'בטל' });
 }
 
 const num = v => v.replace(',', '.').replace(/[^\d.]/g, '');
@@ -176,6 +180,9 @@ addActions({
     if (W.step === STEPS.length - 1) return finish();
     W.step++; re(); document.querySelector('.wq-body')?.scrollTo(0, 0);
   },
+  wqApply: () => toast('לעדכן קלוריות, חלבון, אימונים ושעת תחילת היום לפי השאלון?', { action: 'wqApplyYes', label: 'כן, עדכן' }),
+  wqApplyYes: () => finish(),
+  wqUndo: () => { if (!S.welcomeUndo) return; update({ ...S.welcomeUndo, welcomeUndo: null }); session.render(); toast('ההגדרות חזרו למה שהיו'); },
   wqBack: () => { W.step = Math.max(0, W.step - 1); re(); },
   wqSkip: () => toast('בלי השאלות היעד נשאר 2,900 קלוריות. אפשר לחזור לשאלון מההגדרות', { action: 'wqSkipYes', label: 'דלג בכל זאת' }),
   wqSkipYes: () => { update({ onboarded: todayIso() }); W = null; session.welcome = false; re(); if (!S.toured) startTour(); },
