@@ -5,7 +5,7 @@ import { S, session, update, flush, MEALS, todayIso, dayChanged } from '../state
 import { logout, loadAllDays, loadMembers, loadRequests, deleteRequest, sendRequest, isPermissionError } from '../cloud.js';
 import { VERSION } from '../config.js';
 import { serverOn, call } from '../server.js';
-import { openWelcome } from './welcome.js';
+import { openWelcome, openCalGuide } from './welcome.js';
 import { syncPhone } from '../events.js';
 import { startTour } from '../tour.js';
 import { header, ic, esc, N, stepper, fmt, addActions, toast } from '../ui.js';
@@ -92,6 +92,7 @@ function calFolder() {
         <ol class="howto-list"><li>באפליקציית <b>לוח שנה</b>, למטה: <b>לוחות שנה</b> ← <b>הוסף לוח שנה</b>. קורא לו FitPro ובוחר צבע (למשל ירוק).</li>
         <li>לוחץ על ⓘ ליד FitPro ומדליק <b>לוח שנה ציבורי</b>.</li><li>לוחץ <b>שתף קישור</b> ← <b>העתק</b>, ומדביק כאן.</li></ol>
         <div class="lbl">מעכשיו, כל אירוע שתשים בלוח FitPro, האפליקציה תדע עליו.</div>`)
+    + (on ? '' : `<button type="button" class="btn v" data-a="stCalGuide" style="min-height:44px;margin-top:8px">חבר איתי צעד אחר צעד</button><div class="lbl" style="text-align:center;margin-top:6px">או להדביק כאן ישר:</div>`)
     + textInput('stCalUrl', S.calUrl || '', 'webcal://… או https://…', 'dir="ltr" inputmode="url"')
     + `<button type="button" class="btn v" data-a="stCalSave" style="min-height:44px;margin-top:8px">${on ? 'עדכן קישור' : 'חבר'}</button>`;
 }
@@ -317,6 +318,7 @@ addActions({
   stCalOff: () => toast('לנתק את היומן? אירועים שכבר הגיעו יישארו', { action: 'stCalOffYes', label: 'נתק' }),
   stCalOffYes: () => { update({ calUrl: '', calLast: 0 }); render(); toast('היומן נותק'); },
   stTour: () => startTour(),
+  stCalGuide: () => openCalGuide(),
   stCiDay: v => { update({ ciDay: +v }); render(); },
   async stLogout() { await flush(); Object.assign(A, { members: null, reqs: null, state: 'idle' }); await logout(); toast('התנתקת'); },
   /* requests */

@@ -421,3 +421,16 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 .mrow em{white-space:nowrap;font-style:normal;font-size:14px}.mrow em b{font-size:17px}.mrow .tx small{font-size:12px}
 .mrow em{display:flex!important;flex-direction:row!important;align-items:baseline;gap:5px}.mrow em .md-d{margin:0}
 .pinl{position:absolute;font-size:12px;font-weight:700;line-height:1;padding:3px 6px;border-radius:8px;background:color-mix(in srgb,var(--card) 85%,transparent);white-space:nowrap;pointer-events:none}
+/* welcome: phone set-up guides */
+.wq-guide{display:flex;flex-direction:column;gap:8px;position:relative}
+.wq-num{width:30px;height:30px;border-radius:50%;background:var(--vi);color:var(--onbtn,#fff);display:grid;place-items:center;font-weight:800}
+.wq-gt{font-size:18px}
+.wq-steps{margin:0;padding-inline-start:22px;line-height:1.75;font-size:15px}.wq-steps li{margin-bottom:6px}
+.wq-key{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:13px}
+.wq-prog{display:flex;gap:6px}.wq-prog span{flex:1;height:5px;border-radius:3px;background:var(--line)}.wq-prog .on{background:var(--vi)}.wq-prog .done{background:color-mix(in srgb,var(--vi) 55%,transparent)}
+.wq-url{width:100%;box-sizing:border-box;background:var(--bg,#0f0c1d);border:1px solid var(--line);border-radius:12px;padding:12px;color:inherit;font:inherit;font-size:15px}
+.wq-err{color:#ff9a9a;font-size:14px;line-height:1.5}
+.wq-link{background:none;border:0;color:var(--vi);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;align-self:center}
+.wq-done{display:flex;gap:12px;align-items:flex-start}.wq-done .i{color:#6ee7a8;width:28px;height:28px;flex:none}.wq-done b{display:block;font-size:17px}.wq-done small{color:var(--mute);line-height:1.5}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.wq-where{margin-top:6px}

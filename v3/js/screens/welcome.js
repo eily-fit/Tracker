@@ -4,6 +4,8 @@
 import { S, session, update, todayIso, openDay } from '../state.js';
 import { ic, esc, N, fmt, addActions, toast } from '../ui.js';
 import { startTour } from '../tour.js';
+import { syncPhone } from '../events.js';
+import { serverOn } from '../server.js';
 
 const GOALS = {
   lose: { t: 'חיטוב', s: 'להוריד שומן', what: 'אוכלים פחות ממה שהגוף שורף, כדי שהגוף ישתמש בשומן.', how: 'חלבון גבוה ואימוני כוח שומרים על השריר בזמן שהשומן יורד.' },
@@ -15,7 +17,11 @@ const PCT = { lose: { slow: -.10, normal: -.15, fast: -.20 }, gain: { slow: .03,
 const RATES = [['slow', 'איטי'], ['normal', 'מתון'], ['fast', 'מהיר']];
 const WHY = { lose: 'מתון מספיק מהר כדי לראות שינוי, ומספיק לאט כדי לשמור על השריר בלי להיות רעב כל הזמן.', gain: 'מתון בונה שריר כמעט באותו קצב כמו מהיר, אבל עם הרבה פחות שומן.', recomp: 'מתון נותן לגוף מספיק אוכל לבנות שריר, ועדיין להוריד שומן לאט.' };
 const JOBS = [['desk', 'יושב רוב היום', 'משרד, לימודים, שמירה, נהיגה'], ['feet', 'הרבה על הרגליים', 'מכירות, מלצרות, הוראה'], ['physical', 'עבודה פיזית', 'בניין, מחסן, חקלאות']];
-const STEPS = ['שלום', 'פרטים', 'מטרה', 'היום', 'אימונים', 'סיכום'];
+/* the steps. A new user also gets the phone set-up, once: putting the app on the home screen (only if it was
+   opened in the browser) and connecting the phone calendar, step by step. Running the questionnaire again skips them. */
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const stepsOf = () => W.only ? ['יומן'] : ['שלום', ...(!S.onboarded && !isApp() ? ['מסך הבית'] : []), 'פרטים', 'מטרה', 'היום', 'אימונים', 'סיכום', ...(!S.onboarded ? ['יומן'] : [])];
 
 let W = null;   // { step, d: answers, adj, adjP }
 
@@ -47,7 +53,7 @@ export const needsWelcome = () => !S.onboarded && !!S.createdAt && S.createdAt >
 
 export function openWelcome() {
   const p = S.profile || {};
-  W = { step: 0, adj: 0, adjP: 0, d: {
+  W = { step: 0, adj: 0, adjP: 0, cal: calStart(), d: {
     name: S.name || '', sex: p.sex || 'm', age: p.age || '', height: p.height || '', weight: p.weight || ((S.weights || []).slice(-1)[0] || {}).kg || '',
     goal: p.goal || '', rate: p.rate || 'normal', job: p.job || '', night: (S.dayStart || 0) > 0,
     str: (S.weekPlan || {}).strength ?? 3, dur: p.dur || 40, run: !!(S.types || {}).run, runs: (S.weekPlan || {}).run || 2, cardio: !!(S.types || {}).cardio, cars: (S.weekPlan || {}).cardio || 2 } };
@@ -61,11 +67,21 @@ const field = (id, label, value, unit, extra = '') => `<label class="wq-f"><span
 const nudge = (action, label) => `<div class="stp" style="justify-content:center;margin-top:6px"><button type="button" data-a="${action}" data-v="-1" aria-label="פחות ${label}">−</button><button type="button" data-a="${action}" data-v="1" aria-label="יותר ${label}">+</button></div>`;
 const step = (v, action, min, max) => `<div class="stp"><button type="button" data-a="${action}" data-v="-1" ${v <= min ? 'disabled' : ''} aria-label="פחות">−</button><b class="nums">${v}</b><button type="button" data-a="${action}" data-v="1" ${v >= max ? 'disabled' : ''} aria-label="יותר">+</button></div>`;
 
+/* the calendar guide on its own (from Settings) */
+export function openCalGuide() {
+  W = { step: 0, only: true, d: {}, cal: calStart() };
+  session.welcome = true;
+  session.render();
+}
+
 export function welcomeScreen() {
-  const d = W.d, s = W.step, last = s === STEPS.length - 1;
-  const bar = `<div class="wq-bar">${STEPS.map((t, i) => `<span class="${i <= s ? 'on' : ''}">${t}</span>`).join('')}</div>`;
-  const top = `<div class="wq-top">${s ? `<button type="button" class="ib back" data-a="wqBack" aria-label="חזרה">${ic('back')}</button>` : '<span></span>'}${S.onboarded ? `<button type="button" class="wq-skip" data-a="wqClose">סגור</button>` : `<button type="button" class="wq-skip" data-a="wqSkip">דלג</button>`}</div>`;
-  return `<div class="wq">${top}${bar}<div class="wq-body">${[hello, details, goal, day, train, summary][s](d)}</div>
+  const d = W.d, STEPS = stepsOf(), s = W.step, name = STEPS[s], last = s === STEPS.length - 1;
+  const bar = STEPS.length > 6 ? `<div class="wq-prog">${STEPS.map((_, i) => `<span class="${i < s ? 'done' : i === s ? 'on' : ''}"></span>`).join('')}</div><div class="lbl wq-where">שלב <span class="nums">${s + 1}</span> מתוך <span class="nums">${STEPS.length}</span> · ${name}</div>`
+    : STEPS.length > 1 ? `<div class="wq-bar">${STEPS.map((t, i) => `<span class="${i <= s ? 'on' : ''}">${t}</span>`).join('')}</div>` : '';
+  const top = `<div class="wq-top">${s ? `<button type="button" class="ib back" data-a="wqBack" aria-label="חזרה">${ic('back')}</button>` : '<span></span>'}${S.onboarded || W.only ? `<button type="button" class="wq-skip" data-a="wqClose">סגור</button>` : `<button type="button" class="wq-skip" data-a="wqSkip">דלג</button>`}</div>`;
+  const PAGES = { 'שלום': hello, 'מסך הבית': homeScreen, 'פרטים': details, 'מטרה': goal, 'היום': day, 'אימונים': train, 'סיכום': summary, 'יומן': calPage };
+  if (name === 'יומן') return `<div class="wq">${top}${bar}<div class="wq-body">${calPage()}</div><div class="wq-foot">${calFoot()}</div></div>`;
+  return `<div class="wq">${top}${bar}<div class="wq-body">${PAGES[name](d)}</div>
   <div class="wq-foot">${last && S.onboarded
     ? `<button type="button" class="btn v" data-a="wqClose">סגור בלי לשנות כלום</button><button type="button" class="btn" data-a="wqApply" style="margin-top:8px;min-height:46px">עדכן את היעדים שלי לפי השאלון</button>`
     : `<button type="button" class="btn v" data-a="wqNext">${last ? 'בוא נתחיל' : s === 0 ? 'יאללה' : 'הבא'}</button>`}</div></div>`;
@@ -127,19 +143,86 @@ function summary(d) {
   <div class="lbl">המספרים האלה הם נקודת התחלה. אחרי שבועיים־שלושה מסתכלים על ממוצע השקילות ומתקנים.</div>`;
 }
 
+/* ---------- putting the app on the home screen (only when it was opened in the browser) ---------- */
+function homeScreen() {
+  const ip = isIphone();
+  return `<h1 class="wq-h">קודם, שים את האפליקציה במסך הבית</h1>
+  <p class="wq-p">ככה היא נפתחת כמו אפליקציה רגילה, במסך מלא, והשעון של המנוחה וההתראות עובדים טוב. עושים את זה פעם אחת.</p>
+  <div class="card wq-guide"><ol class="wq-steps">${(ip ? [
+    'למטה בספארי לוחצים על כפתור השיתוף <span class="wq-key">⬆︎</span> (ריבוע עם חץ למעלה).',
+    'גוללים קצת למטה ולוחצים <b>הוסף למסך הבית</b>.',
+    'למעלה מימין לוחצים <b>הוסף</b>.',
+    'סוגרים את ספארי ופותחים את <b>FitPro</b> מהמסך הבית. נכנסים עם אותו מייל, והשאלות ימשיכו משם.'
+  ] : [
+    'למעלה בכרום לוחצים על <span class="wq-key">⋮</span> (שלוש נקודות).',
+    'לוחצים <b>הוספה למסך הבית</b> או <b>התקנת אפליקציה</b>.',
+    'מאשרים, ופותחים את <b>FitPro</b> מהמסך הבית.'
+  ]).map(t => `<li>${t}</li>`).join('')}</ol></div>
+  <div class="lbl">רוצה לעשות את זה אחר כך? אפשר להמשיך כאן, ולהוסיף למסך הבית מתי שנוח.</div>`;
+}
+
+/* ---------- connecting the phone calendar, one small step at a time ---------- */
+function calStart() { return { os: isIphone() ? 'ios' : '', sub: 0, url: S.calUrl || '', busy: false, ok: !!S.calUrl, n: 0, err: '' }; }
+const CAL = {
+  ios: [
+    { t: 'יוצרים לוח שנה של FitPro', s: 'פותחים את אפליקציית <b>לוח שנה</b> של האייפון. למטה באמצע לוחצים <b>לוחות שנה</b>, ואז למטה משמאל <b>הוסף לוח שנה</b> ← <b>הוסף לוח שנה</b>. בשם כותבים <b>FitPro</b>, בוחרים צבע (למשל ירוק) ולוחצים <b>סיום</b>.', open: true },
+    { t: 'הופכים אותו לציבורי', s: 'באותה רשימה של לוחות השנה, לוחצים על <b>ⓘ</b> שליד FitPro. גוללים למטה ומדליקים את <b>לוח שנה ציבורי</b>.', note: '"ציבורי" אומר רק שמי שיש לו את הקישור הארוך יכול לקרוא אותו. אף אחד לא ימצא אותו בלי הקישור, ושמים בו רק אירועים שקשורים לאוכל ולאימונים.' },
+    { t: 'מעתיקים את הקישור', s: 'מיד מתחת למתג מופיע <b>שתף קישור…</b>. לוחצים עליו ← <b>העתק</b>.' },
+    { t: 'מדביקים כאן', paste: true }
+  ],
+  google: [
+    { t: 'פותחים את ההגדרות של יומן גוגל', s: 'לוחצים על הכפתור למטה. ייפתח האתר של יומן גוגל (אם צריך, נכנסים עם החשבון של היומן).', link: 'https://calendar.google.com/calendar/r/settings' },
+    { t: 'בוחרים את היומן', s: 'בצד, תחת <b>הגדרות של היומנים שלי</b>, לוחצים על היומן שרוצים (אפשר ליצור יומן חדש בשם FitPro דרך <b>הוספת יומן</b>).' },
+    { t: 'מעתיקים את הכתובת הסודית', s: 'גוללים למטה עד <b>כתובת סודית בפורמט iCal</b>, ולוחצים על סמל ההעתקה שלידה.', note: 'זו כתובת סודית: לא שולחים אותה לאף אחד.' },
+    { t: 'מדביקים כאן', paste: true }
+  ]
+};
+function calPage() {
+  const c = W.cal;
+  const head = `<h1 class="wq-h">מחברים את היומן בטלפון</h1>
+  <p class="wq-p">אירועים שתכניס ליומן (חתונה, ארוחה משפחתית, יום הולדת) יופיעו באפליקציה לבד. כמה ימים לפני, האפליקציה תשאל איך להתכונן, ותזיז את יעד הקלוריות סביב האירוע. עושים את זה פעם אחת, וזהו.</p>`;
+  if (c.ok) return `${head}<div class="card wq-done">${ic('check')}<div><b>היומן מחובר</b><small>${c.n ? `הגיעו ${N(c.n)} אירועים מהיומן. ` : ''}מעכשיו, כל אירוע שתשים ביומן הזה יגיע לאפליקציה לבד.</small></div></div>`;
+  if (!c.os) return `${head}<div class="wq-sub">איזה יומן יש לך?</div>
+    ${opt(false, 'wqCalOs', 'ios', 'אייפון', 'לוח השנה של אפל')}${opt(false, 'wqCalOs', 'google', 'יומן גוגל', 'אנדרואיד, או אייפון עם יומן גוגל')}`;
+  const L = CAL[c.os], st = L[c.sub];
+  return `${head}
+  <div class="wq-prog">${L.map((_, i) => `<span class="${i < c.sub ? 'done' : i === c.sub ? 'on' : ''}"></span>`).join('')}</div>
+  <div class="card wq-guide"><div class="wq-num nums">${c.sub + 1}</div><b class="wq-gt">${st.t}</b>
+  ${st.paste ? `<div class="lbl">הקישור מתחיל ב־<span dir="ltr">webcal://</span> או <span dir="ltr">https://</span></div>
+    <input id="wqCalUrl" class="wq-url" dir="ltr" inputmode="url" placeholder="הדבק כאן את הקישור" value="${esc(c.url)}">
+    ${navigator.clipboard && navigator.clipboard.readText ? `<button type="button" class="btn" data-a="wqCalPaste" style="min-height:42px;margin-top:8px">הדבק מהלוח</button>` : ''}
+    ${c.err ? `<div class="wq-err">${esc(c.err)}</div>` : ''}`
+    : `<p class="wq-p" style="color:inherit">${st.s}</p>${st.note ? `<div class="lbl">${st.note}</div>` : ''}
+    ${st.open ? `<a class="btn" href="calshow:" style="min-height:42px;margin-top:4px">פתח את לוח השנה</a>` : ''}
+    ${st.link ? `<a class="btn" href="${st.link}" target="_blank" rel="noopener" style="min-height:42px;margin-top:4px">פתח את יומן גוגל</a>` : ''}`}
+  </div>
+  <button type="button" class="wq-link" data-a="wqCalOs" data-v="">${c.os === 'ios' ? 'אני משתמש ביומן גוגל' : 'יש לי אייפון ואני משתמש ביומן שלו'}</button>`;
+}
+function calFoot() {
+  const c = W.cal, end = W.only ? 'סיום' : 'בוא נתחיל';
+  if (c.ok) return `<button type="button" class="btn v" data-a="wqNext">${end}</button>`;
+  if (!c.os) return `<button type="button" class="btn" data-a="wqNext">${W.only ? 'סגור' : 'לא עכשיו, בוא נתחיל'}</button>`;
+  const st = CAL[c.os][c.sub];
+  return `${st.paste ? `<button type="button" class="btn v" data-a="wqCalGo" ${c.busy ? 'disabled' : ''}>${c.busy ? 'מתחבר…' : 'חבר את היומן'}</button>`
+    : `<button type="button" class="btn v" data-a="wqCalStep" data-v="1">עשיתי, הבא</button>`}
+  <div class="grid2" style="margin-top:8px">${c.sub ? `<button type="button" class="btn" data-a="wqCalStep" data-v="-1" style="min-height:42px">שלב קודם</button>` : '<span></span>'}<button type="button" class="btn" data-a="wqNext" style="min-height:42px">${W.only ? 'סגור' : 'אחר כך'}</button></div>`;
+}
+
 /* ---------- moving between steps ---------- */
 function problem(s, d) {
-  if (s === 1) {
+  s = stepsOf()[s];
+  if (s === 'פרטים') {
     if (!(+d.age >= 13 && +d.age <= 100)) return 'כתוב גיל';
     if (!(+d.height >= 120 && +d.height <= 230)) return 'כתוב גובה בס״מ, למשל 174';
     if (!(+d.weight >= 30 && +d.weight <= 300)) return 'כתוב משקל בק״ג, למשל 63.5';
   }
-  if (s === 2 && !d.goal) return 'בחר מטרה';
-  if (s === 3 && !d.job) return 'בחר איך נראה היום שלך';
+  if (s === 'מטרה' && !d.goal) return 'בחר מטרה';
+  if (s === 'היום' && !d.job) return 'בחר איך נראה היום שלך';
   return '';
 }
 
 async function finish() {
+  if (W.only) { W = null; session.welcome = false; return session.render(); }
   const d = W.d, t = targets(d);
   if (!t) return;
   const iso = todayIso(), kg = Math.round(+d.weight * 10) / 10;
@@ -154,6 +237,7 @@ async function finish() {
     weights: hadWeight || again ? S.weights : [...(S.weights || []), { d: iso, kg }],
     onboarded: S.onboarded || iso
   });
+  if (W.only) { W = null; session.welcome = false; return session.render(); }
   W = null; session.welcome = false; session.tab = 'home';
   if (session.day && session.day.iso !== todayIso()) await openDay(todayIso());   // the day start may have moved
   session.render();
@@ -177,12 +261,28 @@ addActions({
   wqNext: () => {
     const err = problem(W.step, W.d);
     if (err) return toast(err);
-    if (W.step === STEPS.length - 1) return finish();
+    if (W.step === stepsOf().length - 1) return finish();
     W.step++; re(); document.querySelector('.wq-body')?.scrollTo(0, 0);
   },
   wqApply: () => toast('לעדכן קלוריות, חלבון, אימונים ושעת תחילת היום לפי השאלון?', { action: 'wqApplyYes', label: 'כן, עדכן' }),
   wqApplyYes: () => finish(),
   wqUndo: () => { if (!S.welcomeUndo) return; update({ ...S.welcomeUndo, welcomeUndo: null }); session.render(); toast('ההגדרות חזרו למה שהיו'); },
+  wqCalOs: v => { W.cal.os = v || (W.cal.os === 'ios' ? 'google' : 'ios'); W.cal.sub = 0; W.cal.err = ''; re(); },
+  wqCalStep: v => { W.cal.sub = Math.max(0, Math.min(CAL[W.cal.os].length - 1, W.cal.sub + +v)); W.cal.err = ''; re(); document.querySelector('.wq-body')?.scrollTo(0, 0); },
+  async wqCalPaste() { try { W.cal.url = (await navigator.clipboard.readText()).trim(); W.cal.err = ''; re(); } catch (e) { toast('לחץ לחיצה ארוכה בתוך התיבה ובחר "הדבק"'); } },
+  async wqCalGo() {
+    const c = W.cal, v = (document.getElementById('wqCalUrl')?.value || c.url || '').trim();
+    c.url = v;
+    const url = v.replace(/^webcal:\/\//i, 'https://');
+    if (!/^https:\/\/\S+$/.test(url)) { c.err = 'זה לא נראה כמו קישור ליומן. תחזור שלב אחורה ותעתיק שוב.'; return re(); }
+    if (!serverOn()) { c.err = 'אין כרגע חיבור לשרת. אפשר לחבר אחר כך בהגדרות ← יומן.'; return re(); }
+    const before = { calUrl: S.calUrl || '', calLast: S.calLast || 0 };
+    c.busy = true; c.err = ''; re();
+    update({ calUrl: url, calLast: 0 });
+    try { const r = await syncPhone(true); c.ok = true; c.n = r ? r.count : 0; }
+    catch (e) { update(before); c.err = e.message || 'לא הצלחתי להתחבר. בדוק את הקישור ונסה שוב.'; }
+    if (W) { c.busy = false; re(); }
+  },
   wqBack: () => { W.step = Math.max(0, W.step - 1); re(); },
   wqSkip: () => toast('בלי השאלות היעד נשאר 2,900 קלוריות. אפשר לחזור לשאלון מההגדרות', { action: 'wqSkipYes', label: 'דלג בכל זאת' }),
   wqSkipYes: () => { update({ onboarded: todayIso() }); W = null; session.welcome = false; re(); if (!S.toured) startTour(); },
