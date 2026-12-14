@@ -403,3 +403,6 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 .lc-s>div{flex:1;min-width:0}.lc-s small{color:var(--mute);font-size:12px}.lc-s b{display:block;font-size:17px}.lc-s p{margin:2px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}
 .lc-s.up{background:color-mix(in srgb,#6ee787 12%,transparent);border-color:color-mix(in srgb,#6ee787 40%,transparent)}
 .lc-s.warn{background:color-mix(in srgb,#ffb86b 12%,transparent);border-color:color-mix(in srgb,#ffb86b 45%,transparent)}
+/* the rest clock stays in view during a workout: bottom left, above the tabs */
+.rpill{position:fixed;inset-inline-start:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;height:52px;padding:0 18px;box-shadow:0 10px 30px -8px #000c;background:var(--card)}
+.rpill b{font-size:20px}
