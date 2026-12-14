@@ -392,3 +392,14 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 .ev-note{display:flex;align-items:center;gap:8px;width:100%;margin:-4px 0 10px;background:color-mix(in srgb,var(--pk) 12%,transparent);border:1px solid color-mix(in srgb,var(--pk) 35%,transparent);border-radius:12px;padding:8px 12px;color:inherit;font:600 13.5px Heebo,sans-serif;text-align:start;cursor:pointer}
 .ev-note .i{color:var(--pk);flex:none}
 .howto-list{margin:6px 0;padding-inline-start:20px;line-height:1.7;font-size:14px;color:var(--mute)}.howto-list b{color:var(--ink)}
+/* workout: last time + today's suggestion */
+.lc{margin-top:10px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.lc-h{display:flex;align-items:baseline;gap:8px}.lc-h b{font-size:14.5px}.lc-h small{color:var(--mute);font-size:12.5px}.lc-h .lc-w{color:#ffb86b}
+.lc-sets{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.lc-sets span{flex:none;min-width:74px;background:var(--card);border-radius:12px;padding:6px 8px;text-align:center}
+.lc-sets small{display:block;color:var(--mute);font-size:11px}.lc-sets b{display:block;font-size:16px}.lc-sets b i{font-style:normal;font-size:11px;color:var(--mute);font-weight:500}
+.lc-sets em{font-style:normal;color:var(--vi);font-weight:700;font-size:14px}
+.lc-s{display:flex;align-items:center;gap:10px;margin-top:10px;border-radius:12px;padding:9px 11px;background:color-mix(in srgb,var(--vi) 12%,transparent);border:1px solid color-mix(in srgb,var(--vi) 35%,transparent)}
+.lc-s>div{flex:1;min-width:0}.lc-s small{color:var(--mute);font-size:12px}.lc-s b{display:block;font-size:17px}.lc-s p{margin:2px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}
+.lc-s.up{background:color-mix(in srgb,#6ee787 12%,transparent);border-color:color-mix(in srgb,#6ee787 40%,transparent)}
+.lc-s.warn{background:color-mix(in srgb,#ffb86b 12%,transparent);border-color:color-mix(in srgb,#ffb86b 45%,transparent)}

@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds } from '../gym/rest.js';
 
@@ -104,9 +104,9 @@ export function activeView() {
   <div class="card">
     <div class="lbl">תרגיל</div><div class="pickl"><button type="button" class="pickb" data-a="pickOpen" data-v="cur"><span>${c.ex ? esc(c.ex) : 'בחר תרגיל'}</span><span>▾</span></button>${c.ex && hasFigure(c.ex) ? `<button type="button" class="ib vid" data-a="wHowTo" aria-label="סרטון: איך עושים">${ic('video')}</button>` : ''}<button type="button" class="ib" data-a="pickOpen" data-v="new" aria-label="תרגיל חדש">${ic('plus')}</button></div>
     ${info && !hasFigure(c.ex) ? `<div class="lbl" style="margin-top:8px">${esc(info.e)}${info.i ? ' · ' + esc(info.i) : ''}</div>` : ''}
-    ${c.ex ? (last ? `<div class="last2"><div class="lbl">פעם קודמת, ${N(short(last.date))}</div>${last.sets.map((x, j) => `<div class="nums">${j + 1}: ${esc(setText(x))}</div>`).join('')}</div>` : '<div class="lbl" style="margin-top:8px">פעם ראשונה בתרגיל הזה</div>') : ''}
+    ${c.ex ? lastCard(c, last) : ''}
     <div class="shead"><span>סט</span><span>משקל</span><span>חזרות</span><span></span></div>
-    ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="חזרות" aria-label="חזרות"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
+    ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="${s.rTarget ? 'יעד ' + s.rTarget : 'חזרות'}" aria-label="חזרות"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
       <div class="chips" style="margin-top:6px">${sides.map(o => `<button type="button" class="chip sm4${(s.side || sides[0]) === o ? ' on' : ''}" data-a="wSide" data-v="${j}|${o}">${o}</button>`).join('')}<button type="button" class="chip sm4${s.open ? ' on' : ''}" data-a="wNoteOpen" data-v="${j}">הערה / תת־סט</button></div>
       ${s.open ? `<div class="subbox"><input data-set="${j}|note" value="${esc(s.note)}" placeholder="הערה לסט" class="subin"><div class="lbl">תת־סט: שינוי משקל בתוך הסט</div>${(s.subs.length ? s.subs : [{ w: '', r: '' }]).map((x, k) => `<div class="subg"><input data-sub="${j}|${k}|w" inputmode="decimal" value="${esc(x.w)}" placeholder="ק״ג" aria-label="משקל בתת־סט"><input data-sub="${j}|${k}|r" inputmode="numeric" value="${esc(x.r)}" placeholder="חזרות" aria-label="חזרות בתת־סט"></div>`).join('')}<button type="button" class="chip sm4" data-a="wAddSub" data-v="${j}">${ic('plus')} עוד תת־סט</button></div>` : ''}</div>`).join('')}
     <div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-a="wAddSet" style="min-height:44px">${ic('plus')} הוסף סט</button><button type="button" class="btn" data-a="wAddSame" style="min-height:44px">${ic('plus')} סט עם אותו משקל</button></div>
@@ -145,8 +145,9 @@ export function openPicker(forWhat, group, eq, folder) {
 
 const pickList = () => {
   const { q, g, eq } = G.pick, t = q.trim();
-  const L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (!eq || fitsEquip(x, eq)));
-  return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
+  const U = usage(), L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (!eq || fitsEquip(x, eq)))
+    .map((x, i) => [x, i]).sort((a, b) => (U[b[0].n] || 0) - (U[a[0].n] || 0) || a[1] - b[1]).map(a => a[0]);
+  return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}${U[x.n] ? ` · <b style="color:var(--vi)">עשית ${U[x.n]} פעמים</b>` : ''}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
 };
 
 function pickerSheet() {
@@ -197,6 +198,16 @@ export function feelBlock(w) {
       return `<div class="feel-ex"><span>${esc(it.ex)}</span>${feelBtns(w.id, i, it.feel || '')}${q ? `<div class="feel-tip"><b>פעמיים ברצף זה היה חלש.</b> ${q.to ? `בפעם הבאה כדאי להתחיל ב־${N(q.to)} ק״ג במקום ${N(q.from)}, ולעלות חזרה לאט.` : 'בפעם הבאה כדאי קצת פחות חזרות או גרסה קלה יותר.'}</div>` : ''}</div>`; }).join('')}</div>`;
 }
 
+/* last time, set by set, and what to aim for today */
+const fmtR = r => (Math.round(+r * 2) / 2).toString();
+function lastCard(c, last) {
+  if (!last) return `<div class="lc"><div class="lc-h"><b>פעם ראשונה בתרגיל הזה</b></div><div class="lbl">אחרי האימון הזה תופיע כאן הפעם הקודמת, והמלצה לפעם הבאה.</div></div>`;
+  const sug = suggestFor(c.ex), hist = historyOf(c.ex), skipped = hist[0] && hist[0].date !== last.date;
+  return `<div class="lc"><div class="lc-h"><b>פעם קודמת</b><small class="nums">${short(last.date)}</small>${skipped ? '<small class="lc-w">(הפעם החלשה לא נספרת)</small>' : ''}</div>
+    <div class="lc-sets">${last.sets.filter(x => +x.r || +x.w).map((x, j) => `<span><small>סט ${j + 1}</small><b class="nums">${x.w ? N(x.w) + ' <i>ק״ג</i>' : 'גוף'}</b><em class="nums">× ${fmtR(x.r || 0)}</em></span>`).join('')}</div>
+    ${sug ? `<div class="lc-s ${sug.tone}"><div><small>היום כדאי</small><b>${sug.w ? `${N(sug.w)} ק״ג <span style="color:var(--mute);font-weight:400">·</span> ` : ''}${N(sug.r)} חזרות</b><p>${esc(sug.why)}</p></div><button type="button" class="chip on" data-a="wUseSug">מלא</button></div>` : ''}</div>`;
+}
+
 function summarySheet() {
   const { w, records } = G.summary, sets = w.items.reduce((a, b) => a + b.sets.length, 0);
   const tile = (v, t) => `<div class="card" style="background:var(--card2);text-align:center;padding:12px"><b class="nums" style="font-size:20px">${v}</b><div class="lbl">${t}</div></div>`;
@@ -242,6 +253,12 @@ const change = fn => v => { fn(v); profileChanged(); render(); };
 
 addActions({
   wHowTo: () => openFigure(C().ex),
+  wUseSug: () => {
+    const c = C(), sug = suggestFor(c.ex);
+    if (!sug) return;
+    c.sets.forEach(x => { if (!+x.r) { if (sug.w) x.w = sug.w; x.rTarget = sug.r; } });
+    render(); toast(`מילאתי ${sug.w ? sug.w + ' ק״ג' : ''} בכל הסטים. היעד: ${sug.r} חזרות`);
+  },
   wFeel: v => {
     const [id, i, val] = v.split('|'), w = session.workouts.find(x => x.id === id);
     if (!w) return;

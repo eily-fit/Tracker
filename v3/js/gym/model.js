@@ -88,3 +88,26 @@ export const volumeOf = items => items.reduce((a, it) => a + it.sets.reduce((b, 
 /* [number, unit] so the number can sit in its own left-to-right span */
 export const volumeParts = kg => kg >= 1000 ? [(kg / 1000).toFixed(1), 'טון'] : [String(Math.round(kg)), 'ק״ג'];
 export const fmtVolume = kg => volumeParts(kg).join(' ');
+
+/* how many times each exercise was done in the last 90 days: the ones you do most come first in the lists */
+export function usage() {
+  const from = new Date(Date.now() - 90 * 864e5).toLocaleDateString('en-CA'), n = {};
+  for (const w of strength()) if (w.date >= from) for (const it of w.items) if (it.sets && it.sets.some(s => +s.r)) n[it.ex] = (n[it.ex] || 0) + 1;
+  return n;
+}
+
+/* what to aim for today, from last time (a weak time is skipped, two weak times in a row → go lighter).
+   Double progression: same weight until every set reaches the top of the range, then a little more weight. */
+export function suggestFor(ex) {
+  const h = historyOf(ex), lastAny = h[0], last = lastOf(ex);
+  if (!last) return null;
+  const work = last.sets.filter(s => +s.r > 0);
+  if (!work.length) return null;
+  const w = Math.max(...work.map(s => +s.w || 0)), top = work.filter(s => (+s.w || 0) === w), reps = top.map(s => +s.r);
+  const minR = Math.min(...reps), lo = 8, hi = 12, twice = weakTwice(ex);
+  if (twice) return { w: twice.to || w, r: lo, why: 'פעמיים ברצף זה היה חלש: מורידים קצת משקל ובונים חזרה', tone: 'warn' };
+  if (lastAny && lastAny.feel === 'weak') return { w, r: Math.max(lo, Math.round(minR)), why: 'בפעם האחרונה היה חלש, אז מנסים שוב את מה שהלך לפני כן', tone: 'warn' };
+  if (!w) return { w: 0, r: Math.round(minR) + 1, why: 'משקל גוף: חזרה אחת יותר בכל סט', tone: 'up' };
+  if (minR >= hi) { const step = w >= 40 ? 2.5 : w >= 10 ? 2 : 1; return { w: Math.round((w + step) * 2) / 2, r: lo, why: `הגעת ל־${hi} חזרות בכל הסטים: עולים במשקל וחוזרים ל־${lo}`, tone: 'up' }; }
+  return { w, r: Math.min(hi, Math.floor(minR) + 1), why: `אותו משקל, וחזרה אחת יותר בכל סט (עד ${hi}, ואז עולים במשקל)`, tone: 'same' };
+}
