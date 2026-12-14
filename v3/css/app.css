@@ -395,10 +395,10 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 /* workout: last time + today's suggestion */
 .lc{margin-top:10px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
 .lc-h{display:flex;align-items:baseline;gap:8px}.lc-h b{font-size:14.5px}.lc-h small{color:var(--mute);font-size:12.5px}.lc-h .lc-w{color:#ffb86b}
-.lc-sets{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
-.lc-sets span{flex:none;min-width:74px;background:var(--card);border-radius:12px;padding:6px 8px;text-align:center}
-.lc-sets small{display:block;color:var(--mute);font-size:11px}.lc-sets b{display:block;font-size:16px}.lc-sets b i{font-style:normal;font-size:11px;color:var(--mute);font-weight:500}
-.lc-sets em{font-style:normal;color:var(--vi);font-weight:700;font-size:14px}
+.lc-sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.lc-sets span{min-width:0;background:var(--card);border-radius:14px;padding:8px 10px;text-align:center}
+.lc-sets small{display:block;color:var(--mute);font-size:11.5px}.lc-sets b{display:block;font-size:28px;font-weight:800;color:var(--vi);line-height:1.15}
+.lc-sets em{display:block;font-style:normal;color:var(--mute);font-size:12.5px;white-space:nowrap}
 .lc-s{display:flex;align-items:center;gap:10px;margin-top:10px;border-radius:12px;padding:9px 11px;background:color-mix(in srgb,var(--vi) 12%,transparent);border:1px solid color-mix(in srgb,var(--vi) 35%,transparent)}
 .lc-s>div{flex:1;min-width:0}.lc-s small{color:var(--mute);font-size:12px}.lc-s b{display:block;font-size:17px}.lc-s p{margin:2px 0 0;font-size:12.5px;color:var(--mute);line-height:1.45}
 .lc-s.up{background:color-mix(in srgb,#6ee787 12%,transparent);border-color:color-mix(in srgb,#6ee787 40%,transparent)}
@@ -406,3 +406,5 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 /* the rest clock stays in view during a workout: bottom left, above the tabs */
 .rpill{position:fixed;inset-inline-start:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;height:52px;padding:0 18px;box-shadow:0 10px 30px -8px #000c;background:var(--card)}
 .rpill b{font-size:20px}
+.lc-sets .lc-kg{color:var(--ink);font-weight:600;font-size:13.5px;margin-top:2px}
+.rpill{touch-action:none;cursor:grab}

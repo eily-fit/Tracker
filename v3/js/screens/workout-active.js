@@ -93,7 +93,9 @@ const confetti = () => {
 };
 
 /* ---------- the screen ---------- */
-const restPill = () => `<button type="button" class="rpill" data-a="wRest" aria-label="מנוחה">${ic('clock')}<b class="nums" id="restSmall">${fmtTime(rest ? Math.max(rest.left, 0) : S.restDef)}</b></button>`;
+/* the rest clock can be dragged anywhere on the screen; where you leave it, it stays */
+const pillPos = () => { const p = S.restPos; return p ? `style="inset-inline-start:auto;left:${(p.x * 100).toFixed(1)}%;bottom:${Math.round(p.b)}px;transform:translateX(-50%)"` : ''; };
+const restPill = () => `<button type="button" class="rpill" data-a="wRest" aria-label="מנוחה. אפשר לגרור" ${pillPos()}>${ic('clock')}<b class="nums" id="restSmall">${fmtTime(rest ? Math.max(rest.left, 0) : S.restDef)}</b></button>`;
 
 export function activeView() {
   const A = W(), c = A.cur, info = c.ex ? exInfo(c.ex) : null, last = c.ex ? lastOf(c.ex) : null, sides = sidesFor(c.g);
@@ -204,7 +206,7 @@ function lastCard(c, last) {
   if (!last) return `<div class="lc"><div class="lc-h"><b>פעם ראשונה בתרגיל הזה</b></div><div class="lbl">אחרי האימון הזה תופיע כאן הפעם הקודמת, והמלצה לפעם הבאה.</div></div>`;
   const sug = suggestFor(c.ex), hist = historyOf(c.ex), skipped = hist[0] && hist[0].date !== last.date;
   return `<div class="lc"><div class="lc-h"><b>פעם קודמת</b><small class="nums">${short(last.date)}</small>${skipped ? '<small class="lc-w">(הפעם החלשה לא נספרת)</small>' : ''}</div>
-    <div class="lc-sets">${last.sets.filter(x => +x.r || +x.w).map((x, j) => `<span><small>סט ${j + 1}</small><b class="nums">${x.w ? N(x.w) + ' <i>ק״ג</i>' : 'גוף'}</b><em class="nums">× ${fmtR(x.r || 0)}</em></span>`).join('')}</div>
+    <div class="lc-sets">${last.sets.filter(x => +x.r || +x.w).map((x, j) => `<span><small>סט ${j + 1}</small><b class="nums">${fmtR(x.r || 0)}</b><em>חזרות</em><em class="lc-kg">${x.w ? N(x.w) + ' ק״ג' : 'משקל גוף'}</em></span>`).join('')}</div>
     ${sug ? `<div class="lc-s ${sug.tone}"><div><small>היום כדאי</small><b>${sug.w ? `${N(sug.w)} ק״ג <span style="color:var(--mute);font-weight:400">·</span> ` : ''}${N(sug.r)} חזרות</b><p>${esc(sug.why)}</p></div><button type="button" class="chip on" data-a="wUseSug">מלא</button></div>` : ''}</div>`;
 }
 
@@ -316,3 +318,26 @@ function loadDone(i) {
   A.cur = { g: exInfo(d.ex).g || 'חזה', eq: normEquip(exInfo(d.ex).e), ex: d.ex, note: d.note || '', sets: d.sets.map(s => ({ ...s, subs: [...(s.subs || [])], open: !!(s.note || (s.subs || []).length) })) };
   A.edit = i;
 }
+
+let drag = null, dragged = false;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.rpill');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  drag = { el, sx: e.clientX, sy: e.clientY, cx: r.left + r.width / 2, by: window.innerHeight - r.bottom, moved: false };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+  drag.moved = true;
+  const W = window.innerWidth, H = window.innerHeight, half = drag.el.offsetWidth / 2 + 8, x = Math.min(W - half, Math.max(half, drag.cx + dx)), b = Math.min(H - 140, Math.max(70, drag.by - dy));
+  Object.assign(drag.el.style, { insetInlineStart: 'auto', left: x + 'px', bottom: b + 'px', transform: 'translateX(-50%)' });
+  drag.x = x / W; drag.b = b;
+  e.preventDefault();
+}, { passive: false });
+document.addEventListener('pointerup', () => {
+  if (drag && drag.moved) { dragged = true; S.restPos = { x: drag.x, b: drag.b }; profileChanged(); setTimeout(() => { dragged = false; }, 300); }
+  drag = null;
+});
+document.addEventListener('click', e => { if (dragged && e.target.closest('.rpill')) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
