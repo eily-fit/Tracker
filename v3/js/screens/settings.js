@@ -50,8 +50,11 @@ function foodFolder() {
     + row('ערב עד', 'אחר כך זה ביניים', stepper(hour(m.d), 'stMeal', 'd'))
     + sub('ארוחות קבועות')
     + ((S.savedMeals || []).length
-      ? S.savedMeals.map((m, j) => row(esc(m.name), `${N(m.items.length)} פריטים · ${N(fmt(Math.round(m.items.reduce((a, x) => a + kcalOf(x), 0))))} קל׳`, `<button type="button" class="ib sm3" data-a="stMealDel" data-v="${j}" aria-label="מחק">${ic('trash')}</button>`)).join('')
-      : '<div class="lbl">עוד אין. לחיצה ארוכה על ארוחה ביומן ← "שמור כארוחה קבועה".</div>')
+      ? [...MEALS, 'אחרות'].map(c => { const L = S.savedMeals.map((m, j) => ({ m, j })).filter(x => (MEALS.includes(x.m.cat) ? x.m.cat : 'אחרות') === c);
+          return L.length ? `<div class="lbl fold-h">${c}</div>` + L.map(({ m, j }) => row(esc(m.name), `${N(m.items.length)} פריטים · ${N(fmt(Math.round(m.items.reduce((a, x) => a + kcalOf(x), 0))))} קל׳`,
+            `<span style="display:flex;gap:6px;align-items:center"><button type="button" class="chip" data-a="stMealCat" data-v="${j}" aria-label="העבר לתיקייה אחרת">${MEALS.includes(m.cat) ? m.cat : 'בחר תיקייה'}</button><button type="button" class="ib sm3" data-a="stMealDel" data-v="${j}" aria-label="מחק">${ic('trash')}</button></span>`)).join('') : ''; }).join('')
+        + '<div class="lbl">לחיצה על שם התיקייה ליד ארוחה מעבירה אותה לתיקייה הבאה.</div>'
+      : '<div class="lbl">עוד אין. כשבונים ארוחה: "שמור גם כארוחה קבועה".</div>')
     + sub('יום חדש')
     + chipsRow('מתי מתחיל יום חדש', 'בשעה הזאת העיגול מתאפס. עובד בלילות? בחר שעה מאוחרת.',
       [0, 2, 4, 6].map(h => chip((S.dayStart || 0) === h, 'stDayStart', h, h ? hour(h) : 'חצות')).join(''));
@@ -303,6 +306,7 @@ addActions({
   stTheme: v => { update({ theme: v }); render(); },
   stWelcome: () => openWelcome(),
   stMealDel: v => { const m = (S.savedMeals || [])[+v]; if (!m) return; toast(`למחוק את "${m.name}"?`, { action: 'stMealDelYes', label: 'מחק', value: v }); },
+  stMealCat: v => { const L = [...(S.savedMeals || [])], m = L[+v]; if (!m) return; const i = MEALS.indexOf(m.cat); L[+v] = { ...m, cat: MEALS[(i + 1) % MEALS.length] }; update({ savedMeals: L }); render(); },
   stMealDelYes: v => { update({ savedMeals: (S.savedMeals || []).filter((_, i) => i !== +v) }); render(); toast('נמחק'); },
   stEvAsk: v => { update({ evAsk: +v }); render(); },
   async stCalSave() {

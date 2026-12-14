@@ -40,6 +40,7 @@ function menuSheet() {
     back: ['fmStep', 'main'], title: 'שמור כארוחה קבועה',
     body: `${head}<div class="lbl">בפעם הבאה מספיק לכתוב או להגיד את השם, וכל הפריטים נכנסים. אפשר לשנות אחרי.</div>
       <div class="inp"><input id="fmSaveName" value="${esc(M.saveName)}" placeholder="למשל: טוסט נקניק" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:44px;min-width:0"></div>
+      <div class="lbl">באיזו תיקייה?</div><div class="chips">${MEALS.map(m => `<button type="button" class="chip${(M.cat || M.meal) === m ? ' on' : ''}" data-a="fmCat" data-v="${m}">${m}</button>`).join('')}</div>
       ${(S.savedMeals || []).some(m => m.name === M.saveName.trim()) ? '<div class="lbl" style="color:#ffb86b">כבר יש ארוחה קבועה בשם הזה. שמירה תחליף אותה.</div>' : ''}`,
     foot: `<button type="button" class="btn v" data-a="fmSaveOk">שמור</button>`
   };
@@ -80,14 +81,15 @@ document.addEventListener('input', e => { if (M && e.target.id === 'fmDate' && e
 
 addActions({
   fmStep: v => { M.step = v; render(); },
+  fmCat: v => { M.saveName = document.getElementById('fmSaveName')?.value ?? M.saveName; M.cat = v; render(); },
   fmSave: () => { M.saveName = M.kind === 'g' ? M.name : ''; M.step = 'save'; render(); setTimeout(() => document.getElementById('fmSaveName')?.focus(), 60); },
   fmSaveOk: () => {
     const name = String(M.saveName || '').trim();
     if (name.length < 2) return toast('תן שם לארוחה');
     const its = items().map(x => { const y = structuredClone(x); delete y.g; delete y.gn; return y; });
     const list = (S.savedMeals || []).filter(m => m.name !== name);
-    update({ savedMeals: [{ id: 'm' + Date.now().toString(36), name, items: its }, ...list].slice(0, 60) });
-    done(`נשמר. בפעם הבאה פשוט כתוב או אמור "${name}"`);
+    update({ savedMeals: [{ id: 'm' + Date.now().toString(36), name, cat: M.cat || M.meal, items: its }, ...list].slice(0, 60) });
+    done(`נשמר בתיקייה של ${M.cat || M.meal}. בפעם הבאה: "מה אכלת?" ← הארוחות הקבועות שלי`);
   },
   fmQty: () => {
     if (M.kind === 'i') { const { meal, idxs } = M; M = null; openEdit(meal, idxs[0]); return; }
