@@ -3,7 +3,7 @@
    The same sheet edits an item that is already saved (opened from the home screen). */
 import { S, session, MEALS, update, dayChanged } from '../state.js';
 import { serverOn, call, toBase64, shrinkPhoto } from '../server.js';
-import { aiItem, search, parse, makeItem, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate } from '../food.js';
+import { aiItem, search, parse, makeItem, setUnitPrefs, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate } from '../food.js';
 import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 
 let add = null;   // { step, text, items, meal, ed, editing: {meal, idx} | null }
@@ -15,6 +15,7 @@ export function autoMeal() {
 }
 
 export function openAdd(meal, focus = true) {
+  setUnitPrefs(S.unitPref);
   add = { step: 'type', text: '', items: [], meal: meal || autoMeal(), ed: 0, editing: null };
   session.sheet = addSheet;
   session.render();
@@ -122,7 +123,7 @@ function itemsStep(a) {
     body: `${mealChips(a)}<div class="card" style="background:var(--card2);padding:4px 14px">${a.items.map((x, j) => x.unknown
       ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button>${serverOn() ? `<button type="button" class="chip" data-a="adAiOne" data-v="${j}">${ic('star')}AI</button>` : ''}<button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
       : `<div class="it" style="border-bottom:1px solid var(--line)"><div class="tx"><button type="button" data-a="adEdit" data-v="${j}" style="background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : ''}</b></button>
-          <div class="qrow"><button type="button" data-a="adQtyAt" data-v="${j}:-1" aria-label="פחות">−</button><span>${esc(labelOf(x))}</span><button type="button" data-a="adQtyAt" data-v="${j}:1" aria-label="יותר">+</button></div></div>
+          <div class="qrow"><button type="button" data-a="adQtyAt" data-v="${j}:-1" aria-label="פחות">−</button><button type="button" class="qlab" data-a="adEdit" data-v="${j}" aria-label="שנה מידה או יחידה">${esc(labelOf(x))}<span class="qcar">▾</span></button><button type="button" data-a="adQtyAt" data-v="${j}:1" aria-label="יותר">+</button></div></div>
           <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><em class="nums">${fmt(kcalOf(x))}</em><button type="button" class="ib sm3" data-a="adDelRow" data-v="${j}" aria-label="הסר את ${esc(x.n)}">${ic('trash')}</button></span></div>`).join('')}</div>
     ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. מתקנים כמות עם − ו־+, או לוחצים על השם.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
     <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>
@@ -362,7 +363,7 @@ addActions({
   adDel: v => { add.items.splice(+v, 1); if (!add.items.length) add.step = 'type'; rerender(); },
   adEdit: v => { add.ed = +v; add.step = 'edit'; rerender(); },
   adQty: v => { const x = add.items[add.ed]; x.q = Math.max(isWeight(x.u) ? 5 : 0.5, +(x.q + +v).toFixed(1)); rerender(); },
-  adUnit: v => { setUnit(add.items[add.ed], v); rerender(); },
+  adUnit: v => { const x = add.items[add.ed]; setUnit(x, v); if (x.id !== 'ai' && !x.old) { update({ unitPref: { ...(S.unitPref || {}), [x.id]: x.u } }); setUnitPrefs(S.unitPref); } rerender(); },
   adKinds: () => { add.step = 'kind'; rerender(); },
   adKind: v => { setKind(add.items[add.ed], +v); add.step = 'edit'; rerender(); },
   adKindBack: () => { add.step = 'edit'; rerender(); },

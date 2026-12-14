@@ -444,3 +444,6 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .fold-meal em{font-style:normal;white-space:nowrap;color:var(--mute);font-size:13px}.fold-meal em b{color:var(--ink,#fff);font-size:17px}
 .fold-h{margin-top:10px;font-weight:700;color:var(--vi)}
 .fold-cat{display:inline-block;background:var(--sel);color:var(--vi);border-radius:6px;padding:0 6px;font-size:12px;margin-inline-end:4px}
+.qrow .qlab{background:none;border:0;color:inherit;font:inherit;padding:2px 4px;text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer;min-width:0;width:auto;height:auto}
+.qrow .qlab{display:inline-flex;align-items:center;gap:4px;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:3px 8px;background:var(--card2)}.qrow .qlab .qcar{font-size:11px;opacity:.7}
+.qrow .qlab{white-space:nowrap;flex:0 1 auto;border-color:var(--edge);font-size:14px}

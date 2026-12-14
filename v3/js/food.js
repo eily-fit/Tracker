@@ -40,10 +40,27 @@ export const foodById = id => DB.byId.get(id);
 export const nameOf = id => (DB.basicOf.get(id) || {}).name || (DB.byId.get(id) || {}).name || '';
 
 /* units shown for a food: grams (or ml for drinks) first, then its real units with their weight */
+/* slices: a food with any slice size gets all three (thin, medium, thick), so the size can always be changed.
+   Missing sizes come from the usual ratio in the food list (thin 1 : medium 1.75 : thick 2.5); a plain "פרוסה" counts as medium. */
+const SL = ['פרוסה דקה', 'פרוסה בינונית', 'פרוסה עבה'], SLR = [1, 1.75, 2.5];
+function withSlices(units) {
+  const g = Object.fromEntries(units), plain = g['פרוסה'];
+  if (plain == null && !SL.some(u => g[u] != null)) return units;
+  const known = SL.map((u, i) => g[u] ?? (i === 1 ? plain : null));
+  const ref = known.findIndex(v => v != null), base = known[ref] / SLR[ref];
+  const sl = SL.map((u, i) => [u, known[i] ?? Math.round(base * SLR[i])]);
+  return [...sl, ...units.filter(([u]) => u !== 'פרוסה' && !SL.includes(u))];
+}
+/* the size the user chose last time for a food ("my slices are thick") */
+let PREF = {};
+export const setUnitPrefs = p => { PREF = p || {}; };
 export function unitsOf(id) {
   const f = DB.byId.get(id);
   if (!f) return [['גרם', 1]];          // a food estimated by AI: grams only
-  return [[f.drink ? 'מ״ל' : 'גרם', 1], ...f.units];
+  let units = withSlices(f.units);
+  /* pure oil: a spoon of oil weighs about 13.5 g and a teaspoon about 4.5 g (the list says 10 and 3, which is too little) */
+  if (f.per[0] >= 850 && /^שמן/.test(nameOf(id))) units = units.map(([u, g]) => [u, u === 'כף' ? 13.5 : u === 'כפית' ? 4.5 : g]);
+  return [[f.drink ? 'מ״ל' : 'גרם', 1], ...units];
 }
 export const isWeight = u => u === 'גרם' || u === 'מ״ל';
 
@@ -89,6 +106,8 @@ export function kindsOf(id) {
 /* ---------- items ---------- */
 function portion(id) {
   const b = DB.basicOf.get(id), units = unitsOf(id);
+  if (PREF[id] && units.some(x => x[0] === PREF[id])) return { u: PREF[id], q: isWeight(PREF[id]) ? 100 : 1 };
+  if (units[1] && units[1][0] === 'פרוסה דקה') return { u: 'פרוסה בינונית', q: 1 };
   if (b) {
     if (isWeight(b.unit) || b.unit === 'גרם') return { u: units[0][0], q: b.grams || 100 };
     if (units.some(x => x[0] === b.unit)) return { u: b.unit, q: 1 };
@@ -168,12 +187,18 @@ export function parse(text) {
     if (m) { q = +m[1].replace(',', '.'); s = s.replace(m[0], ' '); }
     else for (const w in NUMW) if (s.includes(' ' + w + ' ')) { q = NUMW[w]; s = s.replace(' ' + w + ' ', ' '); break; }
     for (const w of UNIT_WORDS) if (s.includes(' ' + w + ' ')) { uw = PLURAL[w] === undefined ? w : PLURAL[w]; s = s.replace(' ' + w + ' ', ' '); break; }
+    let sz = null;
+    if (uw === 'פרוסה') { const z = s.match(/\s(דקה|דקות|בינונית|בינוניות|עבה|עבות)\s/); if (z) { sz = { דקות: 'דקה', בינוניות: 'בינונית', עבות: 'עבה' }[z[1]] || z[1]; s = s.replace(z[0], ' '); } }
     const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
     const hit = search(query, 1)[0] || (/^ו[א-ת]{2}/.test(query) ? search(query.slice(1), 1)[0] : null);   /* "וקפה" = "קפה" */
     if (!hit) { out.push({ unknown: true, text: seg.trim() }); continue; }
     const units = unitsOf(hit.id);
     let unit = null;
     if (uw === 'ג' || uw === 'גרם' || uw === 'מל' || uw === 'מ״ל') unit = units[0][0];
+    else if (uw === 'פרוסה') {        // "פרוסה עבה", "פרוסה דקה", or plain: the size from last time, else medium
+      unit = sz ? 'פרוסה ' + sz : (PREF[hit.id] || '').startsWith('פרוסה') ? PREF[hit.id] : 'פרוסה בינונית';
+      if (!units.some(x => x[0] === unit)) unit = (units.find(x => x[0].startsWith('פרוסה')) || [null])[0];
+    }
     else if (uw) {
       const b = DB.basicOf.get(hit.id);
       unit = (b && b.unit.startsWith(uw) && units.find(x => x[0] === b.unit)) ? b.unit : (units.find(x => x[0].startsWith(uw)) || [null])[0];
