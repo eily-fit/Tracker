@@ -71,8 +71,7 @@ function trainFolder() {
     + chipsRow('צליל בסוף המנוחה', '', SOUNDS.map(([k, t]) => chip((S.sound || 'chime') === k, 'stSound', k, t)).join(''))
     + (S.sound === 'voice' ? textInput('stPhrase', S.phrase || '', 'המשפט שלך, למשל: יאללה, עוד סט') : '')
     + `<button type="button" class="chip" data-a="stSoundTest" style="margin-top:8px">${ic('play')} השמע</button>`
-    + sub('תרגיל חדש')
-    + row('כמה סטים מוכנים', 'לתרגיל שעוד לא עשית אף פעם', stepper(S.defSets || 3, 'stSets', 1));
+
 }
 
 function progressFolder() {

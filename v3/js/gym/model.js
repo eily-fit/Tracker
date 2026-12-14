@@ -69,8 +69,10 @@ export const newCurrent = (g, eq) => ({ g: g || 'חזה', eq: normEquip(eq), ex:
 /* the sets of an exercise start from last time's weights, or from the default number of sets */
 export function fillFromLast(c) {
   const l = lastOf(c.ex);
-  const base = l ? l.sets : Array.from({ length: S.defSets || 3 }, () => ({}));
-  c.sets = base.map(x => { const s = newSet(); s.w = x.w || ''; s.side = x.side || ''; return s; });
+  /* one set to start with; more are added with "סט עם אותו משקל" or "הוסף סט" */
+  const first = l && l.sets.find(x => +x.r || +x.w);
+  const s0 = newSet(); if (first) { s0.w = first.w || ''; s0.side = first.side || ''; }
+  c.sets = [s0];
   if (!c.sets.length) c.sets = [newSet()];
 }
 
