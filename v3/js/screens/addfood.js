@@ -88,7 +88,7 @@ function itemsStep(a) {
       ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button>${serverOn() ? `<button type="button" class="chip" data-a="adAiOne" data-v="${j}">${ic('star')}AI</button>` : ''}<button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
       : `<div class="it" style="border-bottom:1px solid var(--line)"><div class="tx"><button type="button" data-a="adEdit" data-v="${j}" style="background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : ''}</b></button>
           <div class="qrow"><button type="button" data-a="adQtyAt" data-v="${j}:-1" aria-label="פחות">−</button><span>${esc(labelOf(x))}</span><button type="button" data-a="adQtyAt" data-v="${j}:1" aria-label="יותר">+</button></div></div>
-          <em class="nums">${fmt(kcalOf(x))}</em></div>`).join('')}</div>
+          <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><em class="nums">${fmt(kcalOf(x))}</em><button type="button" class="ib sm3" data-a="adDelRow" data-v="${j}" aria-label="הסר את ${esc(x.n)}">${ic('trash')}</button></span></div>`).join('')}</div>
     ${a.items.some(x => x.ai) ? `<div class="lbl">${ic('star')} מה שמסומן AI זו הערכה. מתקנים כמות עם − ו־+, או לוחצים על השם.${a.aiNote ? ' ' + esc(a.aiNote) : ''}</div>` : ''}
     <button type="button" class="btn" data-a="adMore" style="min-height:44px">${ic('plus')} עוד משהו</button>
     ${a.items.filter(x => !x.unknown).length > 1 && !a.editing ? `<div class="lbl">הפריטים יישמרו יחד כארוחה אחת. שם לארוחה (לא חובה):</div><div class="inp"><input id="adGname" value="${esc(a.gname || '')}" placeholder="${esc(autoName(a.items.filter(x => !x.unknown)))}" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:40px;min-width:0"></div>` : ''}`,
@@ -273,6 +273,15 @@ addActions({
   adToItems: () => { add.step = 'items'; rerender(); },
   adMore: () => { add.step = 'type'; rerender(); setTimeout(() => $('#addq')?.focus(), 60); },
   adFind: v => { add.text = add.items[+v].text; add.items.splice(+v, 1); add.step = 'type'; rerender(); setTimeout(() => $('#addq')?.focus(), 60); },
+  adDelRow: v => {
+    const x = add.items.splice(+v, 1)[0];
+    if (!x) return;
+    add.lastDel = { x, at: +v };
+    if (!add.items.length) add.step = 'type';
+    rerender();
+    toast(`${x.n} הוסר`, { action: 'adUndoRow', label: 'החזר' });
+  },
+  adUndoRow: () => { const d = add && add.lastDel; if (!d) return; add.items.splice(Math.min(d.at, add.items.length), 0, d.x); add.lastDel = null; add.step = 'items'; rerender(); },
   adDel: v => { add.items.splice(+v, 1); if (!add.items.length) add.step = 'type'; rerender(); },
   adEdit: v => { add.ed = +v; add.step = 'edit'; rerender(); },
   adQty: v => { const x = add.items[add.ed]; x.q = Math.max(isWeight(x.u) ? 5 : 0.5, +(x.q + +v).toFixed(1)); rerender(); },
