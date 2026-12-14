@@ -156,6 +156,19 @@ export const aiItem = x => ({ id: 'ai', ai: true, n: x.n, u: 'גרם', gu: 1, q:
 
 /* ---------- free text: "200 גרם פרגית, שתי פרוסות לחם וכוס חלב" ---------- */
 const NUMW = { 'חצי': .5, 'אחד': 1, 'אחת': 1, 'שני': 2, 'שתי': 2, 'שתיים': 2, 'שניים': 2, 'שלוש': 3, 'שלושה': 3, 'ארבע': 4, 'ארבעה': 4, 'חמש': 5, 'חמישה': 5, 'שש': 6, 'שישה': 6 };
+/* words that are too general ("עוף", "בשר", "דג"): a sensible default, plus a quick choice right under the item.
+   The kind chosen last time becomes the default next time. */
+const VAGUE = {
+  'עוף': [805, 8186, 850, 815, 1053], 'בשר': [609, 610, 624, 1478, 667], 'בשר בקר': [609, 610, 624, 1478],
+  'דג': [8260, 1298, 1360], 'הודו': [944, 982], 'בקר': [609, 610, 624, 1478]
+};
+const VAGUE_ASK = { 'עוף': 'איזה עוף?', 'בשר': 'איזה בשר?', 'בשר בקר': 'איזה בשר?', 'בקר': 'איזה בשר?', 'דג': 'איזה דג?', 'הודו': 'איזה הודו?' };
+export const vagueAsk = w => VAGUE_ASK[w] || 'איזה סוג?';
+export function retype(it, id) {          // the same amount, another kind of food
+  const g = gramsOf(it), n = makeItem(id);
+  if (isWeight(it.u) || isWeight(n.u)) { n.u = unitsOf(id)[0][0]; n.gu = 1; n.q = Math.max(5, Math.round(g)); }
+  return n;
+}
 const PLURAL = { 'כפות הגשה': 'מנה', 'כף הגשה': 'מנה', 'כפות': 'כף', 'כפיות': 'כפית', 'כוסות': 'כוס', 'פרוסות': 'פרוסה', 'יחידות': 'יחידה', 'גביעים': 'גביע', 'מנות': 'מנה', 'קופסאות': 'קופסה', 'משולשים': 'משולש', 'פחיות': 'פחית', 'בקבוקים': 'בקבוק', 'שקיות': 'שקית', 'פרוסת': 'פרוסה', 'מנת': 'מנה', 'קופסת': 'קופסה', 'יחידת': 'יחידה' };
 const UNIT_WORDS = ['כפות הגשה', 'כף הגשה', 'גרם', 'ג', 'מל', 'מ״ל', 'כף', 'כפית', 'כוס', 'פרוסה', 'יחידה', 'גביע', 'מנה', 'קופסה', 'משולש', 'פחית', 'בקבוק', 'שקית', ...Object.keys(PLURAL)];
 
@@ -177,7 +190,7 @@ export function wordsToNumbers(t) {
 
 export function parse(text) {
   const segs = wordsToNumbers(text).replace(/אכלתי|שתיתי|היום|בערך/g, ' ')
-    .split(/,|:|\n|\.\s|\.$|\s+ו(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/)
+    .split(/,|:|\n|\.\s|\.$|\s+ו[-־]?(?=\d)|\s+ו(?=[א-ת]{2})|\s+עם\s+/)
     .map(s => s.replace(/^[\s.!?;:״"'׳-]+|[\s.!?;:״"'׳-]+$/g, '').replace(/^ו(?=\d|שתי|שני|שלוש|ארבע|חמש|חצי|אחד|אחת|כוס|כפ|פרוס|קופס|גביע)/, '').trim())
     .filter(s => /[א-ת\w]{2}/.test(s));      /* a lone "." from dictation is not a food */
   const out = [];
@@ -190,7 +203,10 @@ export function parse(text) {
     let sz = null;
     if (uw === 'פרוסה') { const z = s.match(/\s(דקה|דקות|בינונית|בינוניות|עבה|עבות)\s/); if (z) { sz = { דקות: 'דקה', בינוניות: 'בינונית', עבות: 'עבה' }[z[1]] || z[1]; s = s.replace(z[0], ' '); } }
     const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
-    const hit = search(query, 1)[0] || (/^ו[א-ת]{2}/.test(query) ? search(query.slice(1), 1)[0] : null);   /* "וקפה" = "קפה" */
+    const vq = query.replace(/^ו(?=[א-ת]{2})/, '');
+    const vague = VAGUE[vq] ? vq : null;
+    const hit = vague ? { id: VAGUE[vague].includes(+PREF['~' + vague]) ? +PREF['~' + vague] : VAGUE[vague][0] }
+      : search(query, 1)[0] || (/^ו[א-ת]{2}/.test(query) ? search(query.slice(1), 1)[0] : null);   /* "וקפה" = "קפה" */
     if (!hit) { out.push({ unknown: true, text: seg.trim() }); continue; }
     const units = unitsOf(hit.id);
     let unit = null;
@@ -206,6 +222,7 @@ export function parse(text) {
     if (!unit && q != null && q >= 20) unit = units[0][0];        // "200 פרגית" means grams
     const it = makeItem(hit.id, unit, unit ? q ?? (isWeight(unit) ? 100 : 1) : undefined);
     if (!unit && q != null) it.q = q;
+    if (vague) { it.vw = vague; it.opts = VAGUE[vague].filter(x => DB.byId.has(x)); }
     out.push(it);
   }
   return out;
