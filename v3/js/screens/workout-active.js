@@ -4,7 +4,7 @@ import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
 import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
-import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds } from '../gym/rest.js';
+import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds, letSleep } from '../gym/rest.js';
 
 export const G = session.gym = session.gym || {};
 const W = () => S.active;
@@ -50,7 +50,7 @@ function finishWorkout() {
   }
   const minutes = A.startedAt && !A.id ? Math.max(1, Math.round((Date.now() - A.startedAt) / 60000)) : null;
   const wasEdit = !!A.id;
-  stopRest();
+  stopRest(); letSleep();
   S.active = null;
   profileChanged();
   if (!items.length) { G.view = 'home'; render(); toast('האימון בוטל, לא נרשם אף סט'); return; }

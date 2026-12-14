@@ -6,7 +6,7 @@
 import { S, session, profileChanged, putWorkout, dropWorkout } from '../state.js';
 import { $, esc, N, ic, header, headerBack, addActions, toast } from '../ui.js';
 import { STYPES, KINDS, CARDIO, kindsOn, shown, volumeParts, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
-import { stopRest } from '../gym/rest.js';
+import { stopRest, letSleep } from '../gym/rest.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { G, activeView, startWorkout, editWorkout, openPicker, whenPicked, pickExercise, feelBlock } from './workout-active.js';
 
@@ -184,7 +184,7 @@ addActions({
   },
   gFolder: v => { G.folder = v; render(); },
   gCancel: () => toast(S.active.id ? 'לבטל את השינויים באימון?' : 'לבטל את האימון? מה שרשמת בו יימחק', { action: 'gCancelYes', label: 'כן, בטל' }),
-  gCancelYes: () => { stopRest(); S.active = null; profileChanged(); G.view = 'home'; render(); toast('בוטל'); },
+  gCancelYes: () => { stopRest(); letSleep(); S.active = null; profileChanged(); G.view = 'home'; render(); toast('בוטל'); },
   exPage: v => { G.exPage = v; session.sheet = exPageSheet; render(); },
   exToWorkout: v => pickExercise(v),
   exHowTo: v => openFigure(v, ['exPage', v]),
