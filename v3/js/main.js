@@ -12,7 +12,8 @@ import { workoutScreen } from './screens/workout.js';
 import { progressScreen } from './screens/progress.js';
 import { settingsScreen, bindSettings } from './screens/settings.js';
 import { welcomeScreen, needsWelcome, openWelcome } from './screens/welcome.js';
-import { migrateOnce } from './migrate.js';
+import { migrateOnce, calLinkOnce } from './migrate.js';
+import { syncPhone } from './events.js';
 
 const TABS = [
   ['home', 'home', 'בית', homeScreen],
@@ -73,6 +74,7 @@ onUser(async user => {
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   if (needsWelcome()) openWelcome(); else render();
   checkForUpdate();
+  setTimeout(() => calLinkOnce().then(() => syncPhone(false)).then(r => { if (r) render(); }).catch(() => {}), 2500);
   setTimeout(() => migrateOnce().catch(e => toast('ההעברה נעצרה: ' + String((e && (e.code || e.message)) || e).slice(0, 90))), 1500);
 });
 

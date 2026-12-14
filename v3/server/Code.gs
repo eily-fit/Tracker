@@ -1,11 +1,12 @@
 /* FitPro 3 server (Google Apps Script). Separate from the old app's server; nothing here touches the old one.
-   What it does: AI food estimate from text, AI estimate from a meal photo, and turning a voice recording into text.
+   What it does: AI food estimate from text, AI estimate from a meal photo, turning a voice recording into text,
+   and reading the user's phone calendar from the link he pasted (so events show up in the app).
    Who may use it: only people signed in to FitPro 3. Every call carries the user's Firebase sign-in token,
    and the server checks it with Google before doing anything.
    The AI key is NOT in this file. It lives only in this project's Script Properties as OPENAI_API_KEY. */
 
 const CFG = Object.freeze({
-  version: '3.7.0',
+  version: '3.11.0',
   firebaseKey: 'AIzaSyCNaUpS96A4wiZ_ahFWX1fr5omzjP9qm9M',   // the app's public Firebase web key (already public inside the app), used only to check sign-ins
   admin: 'eilybshimon@gmail.com',
   model: 'gpt-6-luna',                    // the AI model for food estimates (same as the old app)
@@ -37,7 +38,8 @@ const FNS = {
   ping: (d, u) => ({ version: CFG.version, hasKey: !!key_(), admin: u.admin, left: left_(u) }),
   food: (d, u) => foodFromText_(d, u),
   photo: (d, u) => foodFromPhoto_(d, u),
-  voice: (d, u) => voiceToText_(d, u)
+  voice: (d, u) => voiceToText_(d, u),
+  cal: (d, u) => calendarEvents_(d, u)
 };
 
 /* ---------- who is calling: checks the Firebase sign-in token with Google ---------- */
@@ -173,3 +175,40 @@ function voiceToText_(d, u) {
   if (!text) throw new Error('לא שמעתי כלום. נסה שוב, קרוב יותר לטלפון');
   return { text: text.slice(0, 600) };
 }
+
+/* ---------- the phone calendar: read the user's calendar link (iCloud / Google "iCal" address) ----------
+   Returns the events from yesterday to 90 days ahead: { id, title, date, time }. Nothing is stored on the server. */
+function calendarEvents_(d, u) {
+  let url = String(d.url || '').trim().replace(/^webcal:\/\//i, 'https://');
+  if (!/^https:\/\/[^\s]+$/.test(url) || url.length > 1000) throw new Error('הקישור ליומן לא תקין');
+  const cache = CacheService.getScriptCache();
+  const ck = 'cal_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, u.uid + '|' + url)).slice(0, 40);
+  if (!d.fresh) { const hit = cache.get(ck); if (hit) return JSON.parse(hit); }
+  let r;
+  try { r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { Accept: 'text/calendar' } }); }
+  catch (e) { throw new Error('לא הצלחתי להגיע ליומן. בדוק שהקישור נכון'); }
+  if (r.getResponseCode() !== 200) throw new Error('היומן לא נפתח (קוד ' + r.getResponseCode() + '). בדוק שהיומן משותף כציבורי');
+  const text = r.getContentText().replace(/\r?\n[ \t]/g, '');               // unfold long lines
+  if (text.indexOf('BEGIN:VCALENDAR') < 0) throw new Error('הקישור לא מוביל ליומן');
+  const tz = CFG.timezone, now = new Date(), from = new Date(now.getTime() - 864e5), to = new Date(now.getTime() + 90 * 864e5);
+  const out = [];
+  text.split('BEGIN:VEVENT').slice(1).forEach(block => {
+    const body = block.split('END:VEVENT')[0], get = k => { const m = body.match(new RegExp('^' + k + '(;[^:\\n]*)?:(.*)$', 'm')); return m ? { p: m[1] || '', v: m[2].trim() } : null; };
+    const st = get('DTSTART'), sum = get('SUMMARY'), uid = get('UID');
+    if (!st) return;
+    let when, allDay = /VALUE=DATE(?!-)/.test(st.p) || /^\d{8}$/.test(st.v);
+    const m = st.v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/);
+    if (!m) return;
+    if (allDay) when = new Date(+m[1], +m[2] - 1, +m[3], 12);
+    else if (m[7]) when = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+    else when = new Date(Utilities.formatDate(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])), 'UTC', "yyyy-MM-dd'T'HH:mm:ss") + offsetOf_(tz));
+    if (when < from || when > to) return;
+    const title = (sum ? sum.v : 'אירוע').replace(/\\,/g, ',').replace(/\;/g, ';').replace(/\\n/gi, ' ').slice(0, 120);
+    out.push({ id: (uid ? uid.v : title + st.v).slice(0, 200), title, date: Utilities.formatDate(when, tz, 'yyyy-MM-dd'), time: allDay ? '' : Utilities.formatDate(when, tz, 'HH:mm') });
+  });
+  out.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const res = { events: out.slice(0, 150) };
+  cache.put(ck, JSON.stringify(res), 900);
+  return res;
+}
+function offsetOf_(tz) { const z = Utilities.formatDate(new Date(), tz, 'Z'); return z.slice(0, 3) + ':' + z.slice(3); }

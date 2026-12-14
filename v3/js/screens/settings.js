@@ -6,6 +6,7 @@ import { logout, loadAllDays, loadMembers, loadRequests, deleteRequest, sendRequ
 import { VERSION } from '../config.js';
 import { serverOn, call } from '../server.js';
 import { openWelcome } from './welcome.js';
+import { syncPhone } from '../events.js';
 import { startTour } from '../tour.js';
 import { header, ic, esc, N, stepper, fmt, addActions, toast } from '../ui.js';
 import { kindsOn, KINDS, newId } from '../gym/model.js';
@@ -74,6 +75,22 @@ function progressFolder() {
   return sub('צ׳ק־אין שבועי')
     + chipsRow('באיזה יום', 'ביום הזה מופיעה תזכורת במסך הבית. לא עשית? היא מופיעה גם למחרת, וזהו.',
       DAYS.map((d, i) => chip((S.ciDay || 0) === i, 'stCiDay', i, d)).join(''));
+}
+
+/* the calendar: link to the phone calendar, and how early to ask about an event */
+function calFolder() {
+  const on = !!S.calUrl, n = (S.events || []).filter(e => e.src === 'phone' && !e.hidden).length;
+  return sub('לשאול על אירוע')
+    + chipsRow('כמה ימים לפני', 'כמה ימים לפני אירוע מופיעה השאלה במסך הבית: לחסוך לפני, לאזן אחרי או פשוט ליהנות.', [1, 2, 3, 5, 7].map(d => chip((S.evAsk ?? 3) === d, 'stEvAsk', d, d === 1 ? 'יום' : `${d} ימים`)).join(''))
+    + sub('חיבור ליומן בטלפון')
+    + (on ? `<div class="lbl" style="color:#6ee7a8">מחובר · ${N(n)} אירועים מהיומן${S.calLast ? ` · סונכרן ${new Date(S.calLast).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}</div>
+        <div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-a="stCalSync" style="min-height:42px">סנכרן עכשיו</button><button type="button" class="btn" data-a="stCalOff" style="min-height:42px">נתק</button></div>`
+      : `<div class="lbl">אירועים שתכניס ליומן מסוים בטלפון יופיעו כאן לבד. ככה עושים את זה באייפון:</div>
+        <ol class="howto-list"><li>באפליקציית <b>לוח שנה</b>, למטה: <b>לוחות שנה</b> ← <b>הוסף לוח שנה</b>. קורא לו FitPro ובוחר צבע (למשל ירוק).</li>
+        <li>לוחץ על ⓘ ליד FitPro ומדליק <b>לוח שנה ציבורי</b>.</li><li>לוחץ <b>שתף קישור</b> ← <b>העתק</b>, ומדביק כאן.</li></ol>
+        <div class="lbl">מעכשיו, כל אירוע שתשים בלוח FitPro, האפליקציה תדע עליו.</div>`)
+    + textInput('stCalUrl', S.calUrl || '', 'webcal://… או https://…', 'dir="ltr" inputmode="url"')
+    + `<button type="button" class="btn v" data-a="stCalSave" style="min-height:44px;margin-top:8px">${on ? 'עדכן קישור' : 'חבר'}</button>`;
 }
 
 function accountFolder() {
@@ -158,6 +175,7 @@ export const settingsScreen = () => {
   return `${header('FitPro', 'הגדרות')}
   ${folder('food', 'אוכל ויעדים', 'קלוריות, חלבון, שעות ארוחות ויום חדש', foodFolder())}
   ${folder('train', 'אימונים', 'סוגים, תוכנית שבועית, מנוחה וצליל', trainFolder())}
+  ${folder('cal', 'יומן ואירועים', 'חיבור ליומן בטלפון, ומתי לשאול על אירוע', calFolder())}
   ${folder('prog', 'התקדמות', 'יום הצ׳ק־אין השבועי', progressFolder())}
   ${folder('acc', 'חשבון ומראה', 'צבעים, שם, שאלון, מייל והתנתקות', accountFolder())}
   ${folder('more', 'בקשות, גיבוי ומה שנמחק', 'בקשה למנהל, הורדת נתונים, החזרת אוכל', moreFolder())}
@@ -280,6 +298,19 @@ addActions({
   stSets: v => { update({ defSets: clamp((S.defSets || 3) + +v, 1, 8) }); render(); },
   stTheme: v => { update({ theme: v }); render(); },
   stWelcome: () => openWelcome(),
+  stEvAsk: v => { update({ evAsk: +v }); render(); },
+  async stCalSave() {
+    const v = (document.getElementById('stCalUrl')?.value || '').trim().replace(/^webcal:\/\//i, 'https://');
+    if (!/^https:\/\/\S+$/.test(v)) return toast('הדבק את הקישור ליומן');
+    if (!serverOn()) return toast('השרת לא מחובר');
+    update({ calUrl: v, calLast: 0 });
+    toast('מתחבר ליומן…');
+    try { const r = await syncPhone(true); render(); toast(`מחובר! ${r.count} אירועים מהיומן`); }
+    catch (e) { toast(e.message); }
+  },
+  async stCalSync() { try { const r = await syncPhone(true); render(); toast(`סונכרן: ${r.count} אירועים`); } catch (e) { toast(e.message); } },
+  stCalOff: () => toast('לנתק את היומן? אירועים שכבר הגיעו יישארו', { action: 'stCalOffYes', label: 'נתק' }),
+  stCalOffYes: () => { update({ calUrl: '', calLast: 0 }); render(); toast('היומן נותק'); },
   stTour: () => startTour(),
   stCiDay: v => { update({ ciDay: +v }); render(); },
   async stLogout() { await flush(); Object.assign(A, { members: null, reqs: null, state: 'idle' }); await logout(); toast('התנתקת'); },

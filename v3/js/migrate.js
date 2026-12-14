@@ -4,6 +4,7 @@
 import { S, session, update, MEALS, openDay, todayIso, putWorkout } from './state.js';
 import { loadOldChunks, loadOldPhotos, loadDay, saveDay, savePhoto } from './cloud.js';
 import { kcalOf } from './food.js';
+import { takeOldLink } from './events.js';
 import { toast } from './ui.js';
 
 const TZ = 'Asia/Jerusalem';
@@ -159,4 +160,17 @@ export async function migrateOnce() {
     count.weights && `${count.weights} שקילות`, count.measures && `${count.measures} מדידות`, count.photos && `${count.photos} תמונות`].filter(Boolean);
   if (problems.length) toast('חלק מההעברה לא הצליח: ' + problems[0] + (parts.length ? '. מה שכן עבר: ' + parts.join(', ') : ''));
   else toast(parts.length ? 'הועבר מהאפליקציה הישנה: ' + parts.join(', ') : 'לא נמצא מה להעביר מהאפליקציה הישנה');
+}
+
+/* once, for the admin: the calendar link he set in the old app */
+export async function calLinkOnce() {
+  if (!session.user || !session.user.admin || S.calLinkChecked) return;
+  let chunks;
+  try { chunks = await loadOldChunks(session.user.uid); } catch (_) { return; }
+  const p = chunks.find(c => c && c.t === '__props');
+  let props = null;
+  try { props = p ? asRows.length && JSON.parse(typeof p.rows === 'string' ? p.rows : '{}') : null; } catch (_) {}
+  if (typeof props === 'string') { try { props = JSON.parse(props); } catch (_) { props = null; } }
+  takeOldLink(props);
+  update({ calLinkChecked: true });
 }

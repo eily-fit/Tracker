@@ -373,3 +373,22 @@ html[data-theme="green"] .tr-b .go{color:var(--onbtn)}
 .cmstep{display:flex;align-items:center;gap:6px}
 .cmstep button{width:38px;height:40px;border-radius:10px;border:1px solid var(--edge);background:var(--card2);color:inherit;font:700 19px Heebo,sans-serif;cursor:pointer}
 .cmstep .tin{width:70px;text-align:center;background:var(--card2);border:1px solid var(--edge);border-radius:10px;height:40px;font-size:17px;color:inherit}
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between}.cal-head b{font-size:17px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-grid small{color:var(--mute);font-size:11.5px;padding:2px 0}
+.cd{position:relative;aspect-ratio:1;border-radius:12px;border:0;background:var(--card2);color:inherit;font:600 14px Heebo,sans-serif;cursor:pointer;display:grid;place-items:center}
+.cd.now b{color:var(--vi)}.cd.on{background:var(--sel);outline:2px solid var(--vi)}
+.cd i{position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--pk)}
+.ev{display:flex;align-items:center;gap:12px;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.ev>.i{transform:rotate(180deg);color:var(--mute);width:16px;flex:none}
+.ev-d{width:48px;flex:none}.ev-d b{display:block}.ev-d small,.ev-t small{display:block;color:var(--mute);font-size:12px}
+.ev-t{flex:1;min-width:0}.ev-t b{display:block;font-size:15px}
+.ev-in{display:block;width:100%;margin-top:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:inherit;font:16px Heebo,sans-serif;min-height:44px;padding:0 10px}
+.ev-ask{display:flex;flex-direction:column;gap:6px;border:1px solid var(--edge)}
+.ev-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ev-plans button{border-radius:12px;border:1px solid var(--line);background:var(--card2);color:inherit;font:inherit;padding:8px 6px;cursor:pointer;text-align:center}
+.ev-plans b{display:block;font-size:13.5px}.ev-plans small{display:block;font-size:11px;color:var(--mute);line-height:1.35;margin-top:2px}
+.ev-note{display:flex;align-items:center;gap:8px;width:100%;margin:-4px 0 10px;background:color-mix(in srgb,var(--pk) 12%,transparent);border:1px solid color-mix(in srgb,var(--pk) 35%,transparent);border-radius:12px;padding:8px 12px;color:inherit;font:600 13.5px Heebo,sans-serif;text-align:start;cursor:pointer}
+.ev-note .i{color:var(--pk);flex:none}
+.howto-list{margin:6px 0;padding-inline-start:20px;line-height:1.7;font-size:14px;color:var(--mute)}.howto-list b{color:var(--ink)}
