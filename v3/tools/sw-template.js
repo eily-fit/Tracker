@@ -29,6 +29,24 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
+/* the page asks "is everything saved on the phone?" (and to fill in anything missing).
+   Answers { have, total }: when have === total the app opens fully without internet. */
+async function repair(fill) {
+  const c = await caches.open(CACHE);
+  let have = 0;
+  const all = [...FILES, ...KEEP];
+  for (const f of all) {
+    let hit = await c.match(f);
+    if (!hit && fill) { try { const r = await fetch(new Request(f, { cache: 'reload' })); if (r.ok) { await c.put(f, r.clone()); hit = r; } } catch (_) {} }
+    if (hit) have++;
+  }
+  return { have, total: all.length, version: VERSION };
+}
+self.addEventListener('message', e => {
+  if (!e.data || (e.data.t !== 'repair' && e.data.t !== 'status')) return;
+  e.waitUntil(repair(e.data.t === 'repair').then(r => e.source && e.source.postMessage({ t: 'offline', ...r })));
+});
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -55,6 +73,9 @@ self.addEventListener('fetch', e => {
       const res = await fetch(req);
       if (res.ok) c.put(req, res.clone());
       return res;
-    } catch (_) { return Response.error(); }
+    } catch (_) {
+      if (req.mode === 'navigate') { const home = await c.match('./') || await c.match('index.html'); if (home) return home; }
+      return Response.error();
+    }
   })());
 });

@@ -6,6 +6,7 @@ import { logout, loadAllDays, loadMembers, loadRequests, deleteRequest, sendRequ
 import { VERSION } from '../config.js';
 import { serverOn, call } from '../server.js';
 import { openWelcome, openCalGuide } from './welcome.js';
+import { offline, offlineCheck } from '../offline.js';
 import { syncPhone } from '../events.js';
 import { startTour } from '../tour.js';
 import { header, ic, esc, N, stepper, fmt, addActions, toast } from '../ui.js';
@@ -185,6 +186,7 @@ export const settingsScreen = () => {
   ${folder('cal', 'יומן ואירועים', 'חיבור ליומן בטלפון, ומתי לשאול על אירוע', calFolder())}
   ${folder('prog', 'התקדמות', 'יום הצ׳ק־אין השבועי', progressFolder())}
   ${folder('acc', 'חשבון ומראה', 'צבעים, שם, שאלון, מייל והתנתקות', accountFolder())}
+  ${offlineRow()}
   ${folder('more', 'בקשות, גיבוי ומה שנמחק', 'בקשה למנהל, הורדת נתונים, החזרת אוכל', moreFolder())}
   ${isAdmin() ? folder('adm', 'ניהול', 'רק אתה רואה את זה', adminFolder(), 1) : ''}
   <div class="lbl" style="text-align:center" dir="ltr">FitPro ${esc(VERSION)}</div>`;
@@ -281,7 +283,18 @@ async function untrash(j) {
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* without internet: is the whole app saved on this phone? */
+function offlineRow() {
+  if (!('serviceWorker' in navigator)) return '';
+  if (!offline.total && !offline.asked) { offline.asked = true; offlineCheck(false).then(() => session.render && session.render()); }
+  const ok = offline.total && offline.have === offline.total;
+  return `<div class="card off-row"><div><b>${ok ? '✓ מוכן לעבודה בלי אינטרנט' : offline.total ? 'עוד לא הכל שמור לעבודה בלי אינטרנט' : 'בודק אם האפליקציה שמורה על הטלפון…'}</b>
+    <small>${offline.total ? `${N(offline.have)} מתוך ${N(offline.total)} חלקים שמורים על הטלפון${ok ? '. מאגר המזון והמוצרים שסרקת עובדים גם בלי אינטרנט' : ''}` : ''}</small></div>
+    ${ok ? '' : `<button type="button" class="chip" data-a="stOffFix">${offline.busy ? 'שומר…' : 'שמור עכשיו'}</button>`}</div>`;
+}
+
 addActions({
+  async stOffFix() { if (!navigator.onLine) return toast('צריך אינטרנט כדי לשמור'); offline.busy = true; session.render(); await offlineCheck(true, 30000); offline.busy = false; session.render(); },
   stGoal: v => { update({ goal: clamp(S.goal + +v, 1200, 6000) }); render(); },
   stProt: v => { update({ protein: clamp(S.protein + +v, 40, 300) }); render(); },
   stMeal: v => {

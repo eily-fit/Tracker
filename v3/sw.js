@@ -2,9 +2,9 @@
    The whole app is saved on the phone when a version is installed, so it opens at once, with or without internet,
    and the food list works offline. A new version is downloaded in the background as one full set and used from
    the next opening (or right away with "עדכן"). Firebase library files and the font never change, so they are kept too. */
-const VERSION = "3.21.0";
+const VERSION = "3.21.1";
 const CACHE = 'fitpro3-' + VERSION;
-const FILES = ["./", "css/app.css", "data/exercises.json", "data/foods.json", "icons/fitpro-180.png", "icons/fitpro-192.png", "icons/fitpro-512.png", "index.html", "js/cloud.js", "js/config.js", "js/events.js", "js/food.js", "js/gym/figures-lib.js", "js/gym/figures.js", "js/gym/model.js", "js/gym/rest.js", "js/main.js", "js/migrate.js", "js/screens/addfood.js", "js/screens/barcode.js", "js/screens/calendar.js", "js/screens/foodmenu.js", "js/screens/home.js", "js/screens/login.js", "js/screens/progress.js", "js/screens/settings.js", "js/screens/welcome.js", "js/screens/workout-active.js", "js/screens/workout.js", "js/server.js", "js/state.js", "js/tour.js", "js/ui.js", "manifest.webmanifest"];
+const FILES = ["./", "css/app.css", "data/exercises.json", "data/foods.json", "icons/fitpro-180.png", "icons/fitpro-192.png", "icons/fitpro-512.png", "index.html", "js/cloud.js", "js/config.js", "js/events.js", "js/food.js", "js/gym/figures-lib.js", "js/gym/figures.js", "js/gym/model.js", "js/gym/rest.js", "js/main.js", "js/migrate.js", "js/offline.js", "js/screens/addfood.js", "js/screens/barcode.js", "js/screens/calendar.js", "js/screens/foodmenu.js", "js/screens/home.js", "js/screens/login.js", "js/screens/progress.js", "js/screens/settings.js", "js/screens/welcome.js", "js/screens/workout-active.js", "js/screens/workout.js", "js/server.js", "js/state.js", "js/tour.js", "js/ui.js", "manifest.webmanifest"];
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const ZX = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';   // the barcode reader
 const KEEP = [SDK + 'firebase-app.js', SDK + 'firebase-auth.js', SDK + 'firebase-firestore.js', ZX];
@@ -28,6 +28,24 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   }
   await self.clients.claim();
 })()));
+
+/* the page asks "is everything saved on the phone?" (and to fill in anything missing).
+   Answers { have, total }: when have === total the app opens fully without internet. */
+async function repair(fill) {
+  const c = await caches.open(CACHE);
+  let have = 0;
+  const all = [...FILES, ...KEEP];
+  for (const f of all) {
+    let hit = await c.match(f);
+    if (!hit && fill) { try { const r = await fetch(new Request(f, { cache: 'reload' })); if (r.ok) { await c.put(f, r.clone()); hit = r; } } catch (_) {} }
+    if (hit) have++;
+  }
+  return { have, total: all.length, version: VERSION };
+}
+self.addEventListener('message', e => {
+  if (!e.data || (e.data.t !== 'repair' && e.data.t !== 'status')) return;
+  e.waitUntil(repair(e.data.t === 'repair').then(r => e.source && e.source.postMessage({ t: 'offline', ...r })));
+});
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -55,6 +73,9 @@ self.addEventListener('fetch', e => {
       const res = await fetch(req);
       if (res.ok) c.put(req, res.clone());
       return res;
-    } catch (_) { return Response.error(); }
+    } catch (_) {
+      if (req.mode === 'navigate') { const home = await c.match('./') || await c.match('index.html'); if (home) return home; }
+      return Response.error();
+    }
   })());
 });

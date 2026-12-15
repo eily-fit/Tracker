@@ -4,6 +4,7 @@ import { S, session, startUser, stopUser, onSyncChange } from './state.js';
 import { $, ic, esc, addActions, toast } from './ui.js';
 import { VERSION } from './config.js';
 import { loadFoods } from './food.js';
+import { offlineCheck } from './offline.js';
 import { loadExercises, fmtTime } from './gym/model.js';
 import { rest } from './gym/rest.js';
 import { loginScreen } from './screens/login.js';
@@ -74,6 +75,7 @@ onUser(async user => {
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   if (needsWelcome()) openWelcome(); else render();
   checkForUpdate();
+  setTimeout(() => { if (navigator.onLine) offlineCheck(true); }, 4000);   // fill in anything not saved yet
   setTimeout(() => calLinkOnce().then(() => syncPhone(false)).then(r => { if (r) render(); }).catch(() => {}), 2500);
   setTimeout(() => migrateOnce().catch(e => toast('ההעברה נעצרה: ' + String((e && (e.code || e.message)) || e).slice(0, 90))), 1500);
 });
@@ -96,7 +98,7 @@ addActions({
       if (r) await r.update();
       const w = r && (r.installing || r.waiting);
       if (w) await new Promise(res => { w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') res(); }); setTimeout(res, 20000); });
-      else for (const k of await caches.keys()) if (k.startsWith('fitpro3-')) await caches.delete(k);
+      else await offlineCheck(true, 20000);      // same version: just make sure every file is saved
     } catch (_) {}
     location.reload();
   }
