@@ -87,8 +87,17 @@ async function checkForUpdate() {
   } catch (_) {}
 }
 addActions({
+  /* take the new version: let the offline helper download the whole new set, then open it.
+     If the phone has not noticed the new helper yet, drop the saved files and load fresh from the internet. */
   async appUpdate() {
-    try { for (const k of await caches.keys()) if (k.startsWith('fitpro3-')) await caches.delete(k); } catch (_) {}
+    toast('מעדכן…');
+    try {
+      const r = await navigator.serviceWorker.getRegistration();
+      if (r) await r.update();
+      const w = r && (r.installing || r.waiting);
+      if (w) await new Promise(res => { w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') res(); }); setTimeout(res, 20000); });
+      else for (const k of await caches.keys()) if (k.startsWith('fitpro3-')) await caches.delete(k);
+    } catch (_) {}
     location.reload();
   }
 });

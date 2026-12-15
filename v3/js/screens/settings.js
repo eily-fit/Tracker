@@ -273,7 +273,7 @@ async function untrash(j) {
       const d = (await loadDay(session.user.uid, t.iso)) || { meals: {} };
       d.meals = d.meals || {};
       d.meals[t.meal] = [...(d.meals[t.meal] || []), back];
-      await saveDay(session.user.uid, t.iso, d);
+      await Promise.race([saveDay(session.user.uid, t.iso, d), new Promise(r => setTimeout(r, 1500))]);
     } catch (_) { return toast('לא הצלחתי להחזיר. בדוק חיבור'); }
   }
   update({ trash: S.trash.filter((_, i) => i !== j) });

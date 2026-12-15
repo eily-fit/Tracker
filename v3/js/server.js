@@ -6,6 +6,7 @@ export const serverOn = () => !!SCRIPT_URL;
 
 export async function call(fn, data = {}, timeoutMs = 60000) {
   if (!SCRIPT_URL) throw new Error('השרת עוד לא מחובר');
+  if (!navigator.onLine) throw new Error('אין אינטרנט, אז ה־AI לא זמין כרגע. מה שנמצא במאגר כבר נכנס');
   const token = await idToken();
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeoutMs);
   let r;

@@ -1,7 +1,7 @@
 /* The signed-in user's data, and saving it to the cloud.
    Saved data: the profile (settings, plans, the workout in progress, recent foods, deleted items),
    one document per day of food, and one document per finished workout. */
-import { saveMember, loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, loadPhotos, savePhoto, deletePhoto, isPermissionError } from './cloud.js';
+import { saveMember, loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, loadPhotos, savePhoto, deletePhoto, isPermissionError, isOffline, loadDayServer } from './cloud.js';
 
 export const MEALS = ['בוקר', 'צהריים', 'ערב', 'ביניים'];
 
@@ -63,12 +63,13 @@ export async function startUser(user) {
   session.user = user;
   for (const k of Object.keys(S)) delete S[k];
   let saved = null;
+  profileUnread = false;
   try { saved = await loadProfile(uid); }
-  catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); }
+  catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); profileUnread = isOffline(e); }
   Object.assign(S, structuredClone(DEFAULTS), saved || {});
   const fresh = S.trash.filter(x => Date.now() - x.at < TRASH_DAYS * 864e5);
   if (fresh.length !== S.trash.length) { S.trash = fresh; queue('profile'); }
-  if (!saved && session.sync !== 'denied') { S.createdAt = new Date().toISOString(); queue('profile'); }
+  if (!saved && session.sync !== 'denied' && !profileUnread) { S.createdAt = new Date().toISOString(); queue('profile'); }
   /* profiles made before the four basic measurements were the default */
   if (S.mkeys.length === 1 && S.mkeys[0] === 'טבור' && !S.mkeysSet) {
     S.mkeys = [...DEFAULTS.mkeys]; S.mshow = [...new Set([...S.mshow, ...DEFAULTS.mshow])]; S.mkeysSet = true; queue('profile');
@@ -93,10 +94,15 @@ export function stopUser() {
 /* ---------- days ---------- */
 const emptyMeals = () => Object.fromEntries(MEALS.map(m => [m, []]));
 
+/* A day that could not be read at all (never opened on this phone, and no internet) is "unread":
+   what is added to it is kept, and once online it is joined with what the internet already has, never written over it.
+   The same for the profile: until it is read, settings are not saved over the real ones. */
+const unread = new Set();
+let profileUnread = false;
 export async function openDay(iso) {
   let saved = null;
-  try { saved = await loadDay(uid, iso); }
-  catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); }
+  try { saved = await loadDay(uid, iso); unread.delete(iso); }
+  catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); if (isOffline(e)) unread.add(iso); }
   session.day = { iso, meals: Object.assign(emptyMeals(), saved && saved.meals) };
 }
 
@@ -155,7 +161,7 @@ function queue(what, saveFn) {
   if (!saveFn) {
     const iso = what.startsWith('day:') ? what.slice(4) : null;
     const data = iso ? { meals: structuredClone(session.day.meals) } : structuredClone(S);
-    saveFn = u => iso ? saveDay(u, iso, data) : saveProfile(u, data);
+    saveFn = iso ? (u => unread.has(iso) ? joinDay(u, iso, data) : saveDay(u, iso, data)) : (u => profileUnread ? Promise.reject(OFF()) : saveProfile(u, data));
   }
   const run = async () => {
     clearTimeout(pending[what]?.timer);
@@ -170,11 +176,48 @@ function queue(what, saveFn) {
   pending[what] = { timer: setTimeout(run, 800), run };
 }
 
+const OFF = () => Object.assign(new Error('offline'), { code: 'unavailable' });
+const held = {};      // unread days with changes, waiting for the internet: iso -> data
+async function joinDay(u, iso, data) {
+  held[iso] = data;
+  if (!navigator.onLine) throw OFF();
+  const there = await loadDayServer(u, iso);       // fails while offline: stays held
+  const meals = {};
+  for (const m of MEALS) {
+    const a = (there && there.meals && there.meals[m]) || [], seen = new Set(a.map(x => JSON.stringify(x)));
+    meals[m] = [...(data.meals[m] || []).filter(x => !seen.has(JSON.stringify(x))), ...a];
+  }
+  await saveDay(u, iso, { meals });
+  delete held[iso]; unread.delete(iso);
+  if (session.day && session.day.iso === iso) session.day.meals = Object.assign(emptyMeals(), meals);
+}
+
 /* save everything waiting right now (before signing out) */
 export const flush = () => Promise.all(Object.values(pending).map(p => p.run()));
 
-window.addEventListener('online', () => {
-  if (session.sync !== 'offline' || !uid) return;
+/* a weak connection that comes back does not always say so: every half minute, try the waiting days again */
+setInterval(async () => {
+  if (!uid || !navigator.onLine) return;
+  for (const iso of Object.keys(held)) { const d = held[iso]; queue('day:' + iso, u => joinDay(u, iso, d)); }
+  const day = session.day;
+  if (day && unread.has(day.iso) && !held[day.iso]) {
+    try {
+      const there = await loadDayServer(uid, day.iso);
+      if (session.day !== day || held[day.iso]) return;
+      unread.delete(day.iso);
+      for (const m of MEALS) day.meals[m] = [...(day.meals[m] || []), ...((there && there.meals && there.meals[m]) || [])];
+      session.render && session.render();
+    } catch (_) {}
+  }
+}, 30000);
+
+window.addEventListener('online', async () => {
+  if (!uid) return;
+  if (profileUnread) {                              // read the real profile now, before anything is saved
+    try { const p = await loadProfile(uid); profileUnread = false; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, structuredClone(DEFAULTS), p || {}); session.render && session.render(); } catch (_) { return; }
+  }
+  for (const iso of Object.keys(held)) { const d = held[iso]; queue('day:' + iso, u => joinDay(u, iso, d)); }
+  if (session.sync !== 'offline') return;
   queue('profile');
   if (session.day) dayChanged();
 });

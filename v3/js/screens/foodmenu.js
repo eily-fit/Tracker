@@ -93,7 +93,7 @@ addActions({
       const doc = (await loadDay(uid, M.date)) || {};
       const meals = Object.fromEntries(MEALS.map(m => [m, (doc.meals && doc.meals[m]) || []]));
       meals[M.to] = [...its, ...meals[M.to]];
-      await saveDay(uid, M.date, { meals });
+      await Promise.race([saveDay(uid, M.date, { meals }), new Promise(r => setTimeout(r, 1500))]);   // offline: kept on the phone, sent later
     } catch (_) { return toast('לא הצלחתי לשכפל. בדוק חיבור ונסה שוב'); }
     done(`שוכפל ל${M.to} ב־${dm(M.date)}`);
   },
@@ -133,7 +133,7 @@ addActions({
       const doc = (await loadDay(uid, M.date)) || {};
       const meals = Object.fromEntries(MEALS.map(m => [m, (doc.meals && doc.meals[m]) || []]));
       meals[M.to] = [...its, ...meals[M.to]];
-      await saveDay(uid, M.date, { meals });
+      await Promise.race([saveDay(uid, M.date, { meals }), new Promise(r => setTimeout(r, 1500))]);   // offline: kept on the phone, sent later
     } catch (_) { return toast('לא הצלחתי להעביר. בדוק חיבור ונסה שוב'); }
     takeOut(); dayChanged();
     done(`הועבר ל${M.to} ב־${dm(M.date)}${M.date > todayIso() ? ' (יום עתידי)' : ''}`);

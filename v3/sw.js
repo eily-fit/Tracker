@@ -1,39 +1,59 @@
-/* FitPro 3 offline helper. Its scope is this folder only, so the old app's helper never serves FitPro 3 files.
-   App files: newest from the network first; the saved copy only when there is no internet.
-   Firebase library files never change for a fixed version, so they are kept. */
-const CACHE = 'fitpro3-v2';
-const FB = 'https://www.gstatic.com/firebasejs/';
+/* FitPro 3 offline helper (made by tools/build-sw.py: do not edit sw.js by hand). Its scope is this folder only.
+   The whole app is saved on the phone when a version is installed, so it opens at once, with or without internet,
+   and the food list works offline. A new version is downloaded in the background as one full set and used from
+   the next opening (or right away with "עדכן"). Firebase library files and the font never change, so they are kept too. */
+const VERSION = "3.20.0";
+const CACHE = 'fitpro3-' + VERSION;
+const FILES = ["./", "css/app.css", "data/exercises.json", "data/foods.json", "icons/fitpro-180.png", "icons/fitpro-192.png", "icons/fitpro-512.png", "index.html", "js/cloud.js", "js/config.js", "js/events.js", "js/food.js", "js/gym/figures-lib.js", "js/gym/figures.js", "js/gym/model.js", "js/gym/rest.js", "js/main.js", "js/migrate.js", "js/screens/addfood.js", "js/screens/calendar.js", "js/screens/foodmenu.js", "js/screens/home.js", "js/screens/login.js", "js/screens/progress.js", "js/screens/settings.js", "js/screens/welcome.js", "js/screens/workout-active.js", "js/screens/workout.js", "js/server.js", "js/state.js", "js/tour.js", "js/ui.js", "manifest.webmanifest"];
+const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
+const KEEP = [SDK + 'firebase-app.js', SDK + 'firebase-auth.js', SDK + 'firebase-firestore.js'];
+const isKept = u => u.startsWith('https://www.gstatic.com/firebasejs/') || u.startsWith('https://fonts.googleapis.com/') || u.startsWith('https://fonts.gstatic.com/');
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(
-  caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('fitpro3-') && k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim())
-));
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(CACHE);
+  await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
+  /* the libraries and font: reuse a saved copy from the previous version when there is one */
+  for (const u of KEEP) { const old = await caches.match(u); if (old) await c.put(u, old); else { try { await c.add(u); } catch (_) {} } }
+  await self.skipWaiting();
+})()));
+
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const keep = await caches.open(CACHE);
+  for (const k of await caches.keys()) {
+    if (!k.startsWith('fitpro3-') || k === CACHE) continue;
+    const old = await caches.open(k);           // carry the font files over before dropping the old set
+    for (const r of await old.keys()) if (isKept(r.url) && !(await keep.match(r))) await keep.put(r, await old.match(r));
+    await caches.delete(k);
+  }
+  await self.clients.claim();
+})()));
 
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (req.url.startsWith(FB)) {
-    e.respondWith(caches.open(CACHE).then(async c => {
-      const hit = await c.match(req);
+  const url = new URL(req.url);
+  if (isKept(req.url)) {                        // never changes: saved copy first
+    e.respondWith((async () => {
+      const hit = await caches.match(req, { ignoreSearch: false });
       if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') (await caches.open(CACHE)).put(req, res.clone());
+      return res;
+    })());
+    return;
+  }
+  const scope = new URL(self.registration.scope).pathname;
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(scope)) return;
+  if (url.searchParams.has('check')) return;    // the "is there a new version" check always asks the internet
+  const key = url.pathname === scope || url.pathname === scope + 'index.html' ? './' : url.pathname.slice(scope.length);
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    const hit = await c.match(key) || await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
       const res = await fetch(req);
       if (res.ok) c.put(req, res.clone());
       return res;
-    }));
-    return;
-  }
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
-  const key = url.origin + url.pathname;
-  e.respondWith(caches.open(CACHE).then(async c => {
-    try {
-      const res = await fetch(req, { cache: 'no-store' });
-      if (res.ok) c.put(key, res.clone());
-      return res;
-    } catch (_) {
-      return (await c.match(key)) || Response.error();
-    }
-  }));
+    } catch (_) { return Response.error(); }
+  })());
 });
