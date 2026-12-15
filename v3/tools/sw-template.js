@@ -6,8 +6,9 @@ const VERSION = '__VERSION__';
 const CACHE = 'fitpro3-' + VERSION;
 const FILES = __FILES__;
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
-const KEEP = [SDK + 'firebase-app.js', SDK + 'firebase-auth.js', SDK + 'firebase-firestore.js'];
-const isKept = u => u.startsWith('https://www.gstatic.com/firebasejs/') || u.startsWith('https://fonts.googleapis.com/') || u.startsWith('https://fonts.gstatic.com/');
+const ZX = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';   // the barcode reader
+const KEEP = [SDK + 'firebase-app.js', SDK + 'firebase-auth.js', SDK + 'firebase-firestore.js', ZX];
+const isKept = u => u.startsWith('https://www.gstatic.com/firebasejs/') || u.startsWith('https://cdn.jsdelivr.net/npm/@zxing/') || u.startsWith('https://fonts.googleapis.com/') || u.startsWith('https://fonts.gstatic.com/');
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);

@@ -2,12 +2,13 @@
    The whole app is saved on the phone when a version is installed, so it opens at once, with or without internet,
    and the food list works offline. A new version is downloaded in the background as one full set and used from
    the next opening (or right away with "עדכן"). Firebase library files and the font never change, so they are kept too. */
-const VERSION = "3.20.0";
+const VERSION = "3.21.0";
 const CACHE = 'fitpro3-' + VERSION;
-const FILES = ["./", "css/app.css", "data/exercises.json", "data/foods.json", "icons/fitpro-180.png", "icons/fitpro-192.png", "icons/fitpro-512.png", "index.html", "js/cloud.js", "js/config.js", "js/events.js", "js/food.js", "js/gym/figures-lib.js", "js/gym/figures.js", "js/gym/model.js", "js/gym/rest.js", "js/main.js", "js/migrate.js", "js/screens/addfood.js", "js/screens/calendar.js", "js/screens/foodmenu.js", "js/screens/home.js", "js/screens/login.js", "js/screens/progress.js", "js/screens/settings.js", "js/screens/welcome.js", "js/screens/workout-active.js", "js/screens/workout.js", "js/server.js", "js/state.js", "js/tour.js", "js/ui.js", "manifest.webmanifest"];
+const FILES = ["./", "css/app.css", "data/exercises.json", "data/foods.json", "icons/fitpro-180.png", "icons/fitpro-192.png", "icons/fitpro-512.png", "index.html", "js/cloud.js", "js/config.js", "js/events.js", "js/food.js", "js/gym/figures-lib.js", "js/gym/figures.js", "js/gym/model.js", "js/gym/rest.js", "js/main.js", "js/migrate.js", "js/screens/addfood.js", "js/screens/barcode.js", "js/screens/calendar.js", "js/screens/foodmenu.js", "js/screens/home.js", "js/screens/login.js", "js/screens/progress.js", "js/screens/settings.js", "js/screens/welcome.js", "js/screens/workout-active.js", "js/screens/workout.js", "js/server.js", "js/state.js", "js/tour.js", "js/ui.js", "manifest.webmanifest"];
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
-const KEEP = [SDK + 'firebase-app.js', SDK + 'firebase-auth.js', SDK + 'firebase-firestore.js'];
-const isKept = u => u.startsWith('https://www.gstatic.com/firebasejs/') || u.startsWith('https://fonts.googleapis.com/') || u.startsWith('https://fonts.gstatic.com/');
+const ZX = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';   // the barcode reader
+const KEEP = [SDK + 'firebase-app.js', SDK + 'firebase-auth.js', SDK + 'firebase-firestore.js', ZX];
+const isKept = u => u.startsWith('https://www.gstatic.com/firebasejs/') || u.startsWith('https://cdn.jsdelivr.net/npm/@zxing/') || u.startsWith('https://fonts.googleapis.com/') || u.startsWith('https://fonts.gstatic.com/');
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);

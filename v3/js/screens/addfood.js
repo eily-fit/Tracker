@@ -3,6 +3,7 @@
    The same sheet edits an item that is already saved (opened from the home screen). */
 import { S, session, MEALS, update, dayChanged } from '../state.js';
 import { serverOn, call, toBase64, shrinkPhoto } from '../server.js';
+import { startScan, stopScan, readPhoto, findProduct, keepProduct, productItem, readLabel, validCode } from './barcode.js';
 import { aiItem, search, parse, makeItem, setUnitPrefs, retype, vagueAsk, setMyFoods, foodKey, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate, nameOf } from '../food.js';
 import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 
@@ -39,8 +40,84 @@ function addSheet() {
   if (a.step === 'kind') return kindStep(a);
   if (a.step === 'items') return itemsStep(a);
   if (a.step === 'saved') return savedStep(a);
+  if (a.step === 'scan') return scanStep(a);
+  if (a.step === 'bc') return bcStep(a);
   return typeStep(a);
 }
+
+/* ---------- barcode: scanning, and a product that is not known yet ---------- */
+function scanStep(a) {
+  const busy = a.bcBusy;
+  return {
+    back: ['adToType'], title: 'סריקת ברקוד',
+    body: busy ? `<div class="ai-busy"><span class="spin"></span>${esc(busy)}</div>`
+      : `<div class="bc-cam">${a.camErr ? `<div class="bc-noc">${esc(a.camErr)}</div>` : `<video id="bcVid" playsinline muted></video><div class="bc-frame"></div>`}</div>
+      <div class="lbl" style="text-align:center">${a.camErr ? 'אפשר לצלם את הברקוד או להקליד את המספר שמתחתיו' : 'כוון את המצלמה לברקוד. הוא נקרא לבד'}</div>
+      ${a.bcErr ? `<div class="wq-err">${esc(a.bcErr)}</div>` : ''}
+      <label class="btn" style="min-height:44px">${ic('cam')} צלם את הברקוד<input id="bcPhoto" type="file" accept="image/*" hidden></label>
+      <div class="inp"><input id="bcNum" inputmode="numeric" dir="ltr" placeholder="או הקלד את מספר הברקוד" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:44px;min-width:0"><button type="button" class="chip" data-a="adBcNum">חפש</button></div>
+      ${Object.keys(S.barcodes || {}).length ? `<div class="lbl">מוצרים שסרקת: ${N(Object.keys(S.barcodes).length)} (נמצאים גם בלי אינטרנט)</div>` : ''}`,
+    foot: ''
+  };
+}
+function bcStep(a) {
+  const p = a.bc, f = (k, label, unit) => `<label class="bc-f"><span>${label}</span><input data-bc="${k}" inputmode="decimal" value="${p.per[k] ?? ''}" dir="ltr"><small>${unit}</small></label>`;
+  return {
+    back: ['adScan'], title: p.partial ? 'השלם את פרטי המוצר' : 'מוצר חדש',
+    body: `<div class="lbl">${p.partial ? 'מצאתי את המוצר, אבל חסרים בו ערכים. השלם מהאריזה, פעם אחת.' : 'המוצר עוד לא במאגר. מלא פעם אחת מהאריזה, ומהפעם הבאה הוא יעלה לבד.'} <span class="nums" dir="ltr">${esc(p.code)}</span></div>
+    ${a.bcBusy ? `<div class="ai-busy"><span class="spin"></span>${esc(a.bcBusy)}</div>` : serverOn() ? `<label class="btn" style="min-height:44px">${ic('cam')} צלם את טבלת הערכים (AI ימלא)<input id="bcLabel" type="file" accept="image/*" hidden></label>` : ''}
+    <label class="bc-f wide"><span>שם המוצר</span><input data-bc="n" value="${esc(p.n || '')}" placeholder="למשל: יוגורט חלבון 0%"></label>
+    <div class="lbl">ערכים ל־100 גרם (כמו שכתוב בטבלה):</div>
+    <div class="bc-grid">${f(0, 'קלוריות', 'קל׳')}${f(1, 'חלבון', 'גרם')}${f(2, 'פחמימות', 'גרם')}${f(3, 'שומן', 'גרם')}</div>
+    <label class="bc-f wide"><span>משקל יחידה/מנה (לא חובה)</span><input data-bc="s" inputmode="decimal" value="${p.serving ?? ''}" dir="ltr"><small>גרם</small></label>`,
+    foot: `<button type="button" class="btn v" data-a="adBcSave">שמור והוסף</button>`
+  };
+}
+async function bcLookup(code) {
+  add.bcBusy = 'מחפש את המוצר…'; add.bcErr = ''; rerender();
+  const p = await findProduct(code);
+  add.bcBusy = '';
+  if (p && (p.src === 'mine' || p.complete)) {
+    if (p.src !== 'mine') keepProduct(p);
+    add.items.push(productItem(p)); add.step = 'items'; rerender();
+    toast(p.src === 'mine' ? 'מהמוצרים ששמרת' : 'נמצא. כדאי לבדוק מול האריזה');
+    return;
+  }
+  add.bc = p ? { ...p, partial: true, per: p.per.slice() } : { code, n: '', per: [null, null, null, null], serving: null };
+  if (!p && !navigator.onLine) toast('אין אינטרנט לחפש את המוצר. אפשר למלא אותו עכשיו');
+  add.step = 'bc'; rerender();
+}
+function beginCam() {
+  const v = document.getElementById('bcVid');
+  if (!v || add.camErr) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { add.camErr = 'המצלמה לא זמינה כאן'; return rerender(); }
+  startScan(v, code => bcLookup(code)).catch(e => {
+    if (!add || add.step !== 'scan') return;
+    add.camErr = /NotAllowed|Permission/i.test(e && e.name || '') ? 'לא ניתנה הרשאה למצלמה' : (e && e.message && /[א-ת]/.test(e.message) ? e.message : 'המצלמה לא נפתחה');
+    rerender();
+  });
+}
+document.addEventListener('input', e => {
+  if (!add || !add.bc || !e.target.dataset || e.target.dataset.bc == null) return;
+  const k = e.target.dataset.bc, v = e.target.value;
+  if (k === 'n') add.bc.n = v; else if (k === 's') add.bc.serving = v === '' ? null : +v; else add.bc.per[+k] = v === '' ? null : +v;
+});
+document.addEventListener('change', async e => {
+  if (!add) return;
+  if (e.target.id === 'bcPhoto' && e.target.files[0]) {
+    const f = e.target.files[0]; e.target.value = ''; stopScan();
+    add.bcBusy = 'קורא את הברקוד…'; rerender();
+    try { const code = await readPhoto(f); add.bcBusy = ''; await bcLookup(code); }
+    catch (err) { add.bcBusy = ''; add.bcErr = err.message; rerender(); }
+  }
+  if (e.target.id === 'bcLabel' && e.target.files[0]) {
+    const f = e.target.files[0]; e.target.value = '';
+    add.bcBusy = 'ה־AI קורא את הטבלה…'; rerender();
+    try { const r = await readLabel(f); add.bc.per = r.per.slice(0, 4); if (!add.bc.n) add.bc.n = r.n; if (r.serving && !add.bc.serving) add.bc.serving = r.serving; toast('מולא מהטבלה. כדאי לבדוק מול האריזה'); }
+    catch (err) { toast(err.message || 'לא הצלחתי לקרוא'); }
+    add.bcBusy = ''; rerender();
+  }
+});
 
 /* ---------- the fixed meals: a folder for each meal of the day (בוקר, צהריים, ערב, ביניים) ---------- */
 export const catOf = m => MEALS.includes(m.cat) ? m.cat : 'אחרות';
@@ -93,7 +170,7 @@ function typeStep(a) {
 
 /* speak, photograph, or let the AI estimate what was typed. Shown only when the server is connected. */
 function toolsRow(a) {
-  if (!serverOn()) return '';
+  if (!serverOn()) return `<div class="ai-tools one"><button type="button" class="ai-t" data-a="adScan">${ic('barcode')}<span>ברקוד</span></button></div>`;
   if (a.busy) return `<div class="ai-busy"><span class="spin"></span>${esc(a.busy)}</div>`;
   if (a.rec === 'on') return `<div class="rec-card"><div class="rec-top"><span class="rec-dot"></span>מקליט… <span id="recT" class="nums">0:00</span></div>
     <div class="lbl" style="text-align:center">תגיד מה אכלת, למשל: ״שתי ביצים, פרוסת לחם וקפה עם חלב״</div>
@@ -103,6 +180,7 @@ function toolsRow(a) {
     <button type="button" class="ai-t${rec ? ' rec' : ''}" data-a="adMic">${ic(rec ? 'check' : 'mic')}<span>${rec ? 'סיימתי' : 'הקלט'}</span></button>
     <label class="ai-t">${ic('cam')}<span>צלם ארוחה</span><input id="adPhoto" type="file" accept="image/*" hidden></label>
     <button type="button" class="ai-t" data-a="adAi">${ic('star')}<span>הערכת AI</span></button>
+    <button type="button" class="ai-t" data-a="adScan">${ic('barcode')}<span>ברקוד</span></button>
   </div>${rec ? '<div class="lbl" style="text-align:center;color:#ff8a80">מקליט… תגיד מה אכלת, ואז ״סיימתי״</div>' : ''}`;
 }
 
@@ -122,7 +200,7 @@ function itemsStep(a) {
     title: `${a.meal} · ${N(fmt(totalK(a.items)))} קל׳`,
     body: `${mealChips(a)}<div class="card" style="background:var(--card2);padding:4px 14px">${a.items.map((x, j) => x.unknown
       ? `<div class="it"><div class="tx"><b>לא מצאתי: ${esc(x.text)}</b><small>אפשר לחפש בשם אחר</small></div><span style="display:flex;gap:6px"><button type="button" class="chip" data-a="adFind" data-v="${j}">${ic('search')}חפש</button>${serverOn() ? `<button type="button" class="chip" data-a="adAiOne" data-v="${j}">${ic('star')}AI</button>` : ''}<button type="button" class="ib sm3" data-a="adDel" data-v="${j}" aria-label="הסר">${ic('x')}</button></span></div>`
-      : `<div class="it" style="border-bottom:1px solid var(--line)"><div class="tx"><button type="button" data-a="adEdit" data-v="${j}" style="background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : x.my ? ' <span class="my-tag">שלי</span>' : ''}</b></button>
+      : `<div class="it" style="border-bottom:1px solid var(--line)"><div class="tx"><button type="button" data-a="adEdit" data-v="${j}" style="background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer"><b>${esc(x.n)}${x.ai ? ' <span class="ai-tag">AI</span>' : x.bc ? ' <span class="my-tag">ברקוד</span>' : x.my ? ' <span class="my-tag">שלי</span>' : ''}</b></button>
           <div class="qrow"><button type="button" data-a="adQtyAt" data-v="${j}:-1" aria-label="פחות">−</button><button type="button" class="qlab" data-a="adEdit" data-v="${j}" aria-label="שנה מידה או יחידה">${esc(labelOf(x))}<span class="qcar">▾</span></button><button type="button" data-a="adQtyAt" data-v="${j}:1" aria-label="יותר">+</button></div>
           ${x.opts ? `<div class="lbl" style="margin-top:6px">${vagueAsk(x.vw)}</div><div class="chips vq">${x.opts.map(id => `<button type="button" class="chip${id === x.id ? ' on' : ''}" data-a="adKind1" data-v="${j}:${id}">${esc(nameOf(id).replace(/\s*\(.*\)$/, ''))}</button>`).join('')}</div>` : ''}</div>
           <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><em class="nums">${fmt(kcalOf(x))}</em><button type="button" class="ib sm3" data-a="adDelRow" data-v="${j}" aria-label="הסר את ${esc(x.n)}">${ic('trash')}</button></span></div>`).join('')}</div>
@@ -345,9 +423,20 @@ addActions({
   adParse: () => doParse(),
   adPick: v => { add.items.push(makeItem(+v)); add.text = ''; add.step = 'items'; rerender(); },
   adRecent: v => { const r = S.recent[+v]; add.items.push(makeItem(r.id, r.u, r.q)); add.step = 'items'; rerender(); },
+  adScan: () => { add.step = 'scan'; add.camErr = ''; add.bcErr = ''; add.bcBusy = ''; rerender(); setTimeout(beginCam, 60); },
+  adBcNum: () => { const c = (document.getElementById('bcNum').value || '').replace(/\D/g, ''); if (!validCode(c)) { add.bcErr = 'ברקוד צריך להיות 8 עד 14 ספרות'; return rerender(); } stopScan(); bcLookup(c); },
+  adBcSave: () => {
+    const p = add.bc, name = String(p.n || '').trim();
+    if (name.length < 2) return toast('תן שם למוצר');
+    if (!(p.per[0] > 0 && p.per[0] <= 900)) return toast('מלא קלוריות ל־100 גרם');
+    if (p.per.slice(1).some(v => v != null && !(v >= 0 && v <= 100))) return toast('חלבון, פחמימות ושומן הם בין 0 ל־100 גרם');
+    const prod = { code: p.code, n: name, per: p.per.map(v => +v || 0), serving: p.serving > 0 ? p.serving : null };
+    keepProduct(prod); add.items.push(productItem(prod)); add.bc = null; add.step = 'items'; rerender();
+    toast('נשמר. בפעם הבאה הוא יעלה לבד');
+  },
   adFolder: () => { add.step = 'saved'; add.fTab = null; add.fq = ''; rerender(); },
   adFTab: v => { add.fTab = v; add.fq = ''; rerender(); },
-  adToType: () => { add.step = 'type'; rerender(); },
+  adToType: () => { stopScan(); add.step = 'type'; rerender(); },
   adKeepCat: v => { add.keepCat = v; rerender(); },
   adToItems: () => { add.step = 'items'; rerender(); },
   adMore: () => { add.step = 'type'; rerender(); setTimeout(() => $('#addq')?.focus(), 60); },
