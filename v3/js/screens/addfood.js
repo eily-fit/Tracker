@@ -4,7 +4,7 @@
 import { S, session, MEALS, update, dayChanged } from '../state.js';
 import { serverOn, call, toBase64, shrinkPhoto } from '../server.js';
 import { startScan, stopScan, readPhoto, findProduct, keepProduct, productItem, readLabel, validCode } from './barcode.js';
-import { aiItem, search, parse, makeItem, setUnitPrefs, retype, vagueAsk, setMyFoods, foodKey, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate, nameOf } from '../food.js';
+import { aiItem, search, parse, makeItem, setUnitPrefs, retype, vagueAsk, setMyFoods, foodKey, unitsFor, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate, nameOf } from '../food.js';
 import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 
 let add = null;   // { step, text, items, meal, ed, editing: {meal, idx} | null }
@@ -15,21 +15,42 @@ export function autoMeal() {
   return h < m.b ? 'בוקר' : h < m.l ? 'צהריים' : h < m.d ? 'ערב' : 'ביניים';
 }
 
+let draft = null;   // a list closed with ✕ before saving: comes back the next time the screen opens
 export function openAdd(meal, focus = true) {
   setUnitPrefs(S.unitPref); setMyFoods(S.myFoods);
+  if (draft && draft.items.length && Date.now() - draft.at < 6 * 3600e3) {
+    add = { ...draft.add, step: 'items', editing: null }; if (meal) add.meal = meal; draft = null;
+    session.sheet = addSheet; session.onSheetClose = sheetX; session.render();
+    toast('החזרתי את מה שהתחלת. אפשר להמשיך או למחוק');
+    return;
+  }
+  draft = null;
   add = { step: 'type', text: '', items: [], meal: meal || autoMeal(), ed: 0, editing: null };
+  session.onSheetClose = sheetX;
   session.sheet = addSheet;
   session.render();
   if (focus) setTimeout(() => $('#addq')?.focus(), 60);
 }
 
+/* ✕ on an inner screen goes back to the list; ✕ on the list keeps it for next time (it is not lost) */
+function sheetX() {
+  if (!add || session.sheet !== addSheet) return true;
+  if (add.editing) { stopScan(); return true; }
+  if (['edit', 'kind', 'saved', 'bc'].includes(add.step) || (add.step === 'scan' && add.items.length)) { stopScan(); add.step = add.items.length ? 'items' : 'type'; rerender(); return false; }
+  if (add.step === 'scan') { stopScan(); add.step = 'type'; rerender(); return false; }
+  stopRec(true); stopScan();
+  if (add.items.some(x => !x.unknown)) { draft = { add: structuredClone(add), items: add.items, at: Date.now() }; toast('הרשימה נשמרה בצד. תפתח שוב כדי להמשיך'); }
+  add = null; session.onSheetClose = null;
+  return true;
+}
 export function openEdit(meal, idx) {
+  session.onSheetClose = sheetX;
   add = { step: 'edit', text: '', items: [structuredClone(session.day.meals[meal][idx])], meal, ed: 0, editing: { meal, idx } };
   session.sheet = addSheet;
   session.render();
 }
 
-const close = () => { stopRec(true); add = null; session.sheet = null; session.render(); };
+const close = () => { stopRec(true); stopScan(); add = null; draft = null; session.onSheetClose = null; session.sheet = null; session.render(); };
 const rerender = () => session.render();
 const totalK = items => items.reduce((a, x) => a + (x.unknown ? 0 : kcalOf(x)), 0);
 
@@ -215,18 +236,18 @@ function itemsStep(a) {
 }
 
 function editStep(a) {
-  const x = a.items[a.ed], units = unitsOf(x.id), kinds = kindsOf(x.id), w = isWeight(x.u);
+  const x = a.items[a.ed], units = unitsFor(x), kinds = x.id === 'ai' ? [] : kindsOf(x.id), w = isWeight(x.u);
   const drink = foodById(x.id)?.drink;
   return {
     back: a.editing ? null : ['adToItems'],
     title: esc(x.n),
-    body: `${kinds.length > 1 ? `<div class="card" style="background:var(--card2);display:flex;align-items:center;gap:10px"><div style="flex:1"><div class="lbl">סוג</div><b>${esc(x.n)}</b></div><button type="button" class="chip" data-a="adKinds">${ic('swap')}החלף סוג</button></div>` : ''}
+    body: `<div class="card" style="background:var(--card2);display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="lbl">${kinds.length > 1 ? 'סוג' : 'מוצר'}</div><b>${esc(x.n)}</b></div><button type="button" class="chip" data-a="adKinds">${ic('swap')}${kinds.length > 1 ? 'החלף סוג' : 'החלף'}</button></div>
     ${x.ai && x.why ? `<div class="lbl">${ic('star')} הערכת AI: ${esc(x.why)}</div>` : ''}
-    <div class="lbl">כמה?</div>
-    <div class="stp" style="justify-content:center"><button type="button" data-a="adQty" data-v="${w ? -10 : -0.5}" aria-label="פחות">−</button><input id="adq" type="number" inputmode="decimal" value="${x.q}" aria-label="כמות" style="width:84px;text-align:center;background:none;border:0;color:inherit;font:700 20px Heebo,sans-serif"><button type="button" data-a="adQty" data-v="${w ? 10 : 0.5}" aria-label="יותר">+</button></div>
+    <div class="lbl">כמה? (אפשר ללחוץ על המספר ולהקליד)</div>
+    <div class="stp" style="justify-content:center"><button type="button" data-a="adQty" data-v="${w ? -10 : -0.5}" aria-label="פחות">−</button><input id="adq" type="number" inputmode="decimal" value="${x.q}" aria-label="כמות" style="width:96px;text-align:center;background:var(--card2);border:1px solid var(--edge);border-radius:12px;padding:6px 0;color:inherit;font:700 20px Heebo,sans-serif"><button type="button" data-a="adQty" data-v="${w ? 10 : 0.5}" aria-label="יותר">+</button></div>
     <div class="chips">${units.map(([u, g]) => `<button type="button" class="chip${x.u === u ? ' on' : ''}" data-a="adUnit" data-v="${esc(u)}">${esc(isWeight(u) ? u : `${isolate(u)} · ${g} ${drink ? 'מ״ל' : 'ג׳'}`)}</button>`).join('')}</div>
-    <div class="lbl" style="text-align:center">${w || x.old ? '' : `בסך הכל ${N(fmt(Math.round(gramsOf(x))))} ${drink ? 'מ״ל' : 'גרם'} · `}${N(Math.round(macroOf(x, 'p')))} גרם חלבון</div>
-    <div class="card" style="background:var(--card2);text-align:center"><b class="nums" style="font-size:28px">${fmt(kcalOf(x))}</b><div class="lbl">קלוריות</div></div>`,
+    <div class="lbl" id="adPro" style="text-align:center">${w || x.old ? '' : `בסך הכל ${N(fmt(Math.round(gramsOf(x))))} ${drink ? 'מ״ל' : 'גרם'} · `}${N(Math.round(macroOf(x, 'p')))} גרם חלבון</div>
+    <div class="card" style="background:var(--card2);text-align:center"><b class="nums" id="adKcal" style="font-size:28px">${fmt(kcalOf(x))}</b><div class="lbl">קלוריות</div></div>`,
     foot: `<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" type="button" data-a="adDelEd" aria-label="מחק">${ic('trash')}</button><button class="btn v" type="button" data-a="adEdDone">${a.editing ? 'שמור' : 'עדכן'}</button></div>`
   };
 }
@@ -236,7 +257,7 @@ function kindStep(a) {
   return {
     back: ['adKindBack'],
     title: 'החלף סוג',
-    body: `<div class="inp"><span>${ic('search')}</span><input id="kq" placeholder="חפש סוג" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:40px"></div>
+ body: `<div class="inp"><span>${ic('search')}</span><input id="kq" placeholder="חפש, למשל: גבינה 5%" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;min-height:40px"></div>
     <div id="kres" class="sug">${kindList(x, '')}</div>`,
     foot: `<button type="button" class="btn" data-a="adKindBack">חזרה</button>`
   };
@@ -244,7 +265,7 @@ function kindStep(a) {
 
 /* the food's own kinds first; while typing, also anything else from the database */
 function kindList(x, q) {
-  const kinds = kindsOf(x.id).filter(k => !q || k.name.includes(q));
+  const kinds = (x.id === 'ai' ? [] : kindsOf(x.id)).filter(k => !q || k.name.includes(q));
   /* "מלא" while on white rice looks for "אורז מלא" first */
   const base = x.n.split(/[\s,(]/)[0];
   const more = q.length >= 2 ? [...search(base + ' ' + q, 6), ...search(q, 6)]
@@ -261,10 +282,13 @@ document.addEventListener('input', e => {
   if (e.target.id === 'kq') $('#kres').innerHTML = kindList(add.items[add.ed], e.target.value.trim());
   if (e.target.id === 'adq') {
     const v = parseFloat(e.target.value);
-    if (v > 0) { add.items[add.ed].q = v; }
+    if (v > 0) {                      // update the numbers in place: a full redraw here would swallow the tap on "עדכן"
+      const x = add.items[add.ed]; x.q = v;
+      const k = document.getElementById('adKcal'); if (k) k.textContent = fmt(kcalOf(x));
+      const pr = document.getElementById('adPro'); if (pr) pr.innerHTML = `${isWeight(x.u) || x.old ? '' : `בסך הכל ${N(fmt(Math.round(gramsOf(x))))} גרם · `}${N(Math.round(macroOf(x, 'p')))} גרם חלבון`;
+    }
   }
 });
-document.addEventListener('change', e => { if (add && e.target.id === 'adq') rerender(); });
 
 /* ---------- actions ---------- */
 const autoName = items => items.length <= 2 ? items.map(x => x.n).join(' ו') : `${items[0].n}, ${items[1].n} ועוד ${items.length - 2}`;
@@ -472,7 +496,10 @@ addActions({
   },
   adUnit: v => { const x = add.items[add.ed]; setUnit(x, v); if (x.id !== 'ai' && !x.old) { update({ unitPref: { ...(S.unitPref || {}), [x.id]: x.u } }); setUnitPrefs(S.unitPref); } rerender(); },
   adKinds: () => { add.step = 'kind'; rerender(); },
-  adKind: v => { setKind(add.items[add.ed], +v); add.step = 'edit'; rerender(); },
+  adKind: v => { const x = add.items[add.ed];
+    if (x.id === 'ai' || !kindsOf(x.id).some(k => k.id === +v)) { const n = retype(x, +v); if (x.g) { n.g = x.g; n.gn = x.gn; } add.items[add.ed] = n; }
+    else setKind(x, +v);
+    add.step = 'edit'; rerender(); },
   adKindBack: () => { add.step = 'edit'; rerender(); },
   adEdDone: () => {
     if (add.editing) {

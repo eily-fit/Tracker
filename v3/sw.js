@@ -2,7 +2,7 @@
    The whole app is saved on the phone when a version is installed, so it opens at once, with or without internet,
    and the food list works offline. A new version is downloaded in the background as one full set and used from
    the next opening (or right away with "עדכן"). Firebase library files and the font never change, so they are kept too. */
-const VERSION = "3.21.1";
+const VERSION = "3.22.0";
 const CACHE = 'fitpro3-' + VERSION;
 const FILES = ["./", "css/app.css", "data/exercises.json", "data/foods.json", "icons/fitpro-180.png", "icons/fitpro-192.png", "icons/fitpro-512.png", "index.html", "js/cloud.js", "js/config.js", "js/events.js", "js/food.js", "js/gym/figures-lib.js", "js/gym/figures.js", "js/gym/model.js", "js/gym/rest.js", "js/main.js", "js/migrate.js", "js/offline.js", "js/screens/addfood.js", "js/screens/barcode.js", "js/screens/calendar.js", "js/screens/foodmenu.js", "js/screens/home.js", "js/screens/login.js", "js/screens/progress.js", "js/screens/settings.js", "js/screens/welcome.js", "js/screens/workout-active.js", "js/screens/workout.js", "js/server.js", "js/state.js", "js/tour.js", "js/ui.js", "manifest.webmanifest"];
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';

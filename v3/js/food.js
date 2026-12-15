@@ -127,8 +127,19 @@ export const kcalOf = it => Math.round(gramsOf(it) * it.per[0] / 100);
 export const macroOf = (it, k) => gramsOf(it) * it.per[{ p: 1, c: 2, f: 3 }[k]] / 100;
 
 /* change the amount's unit, keeping about the same weight */
+function likeOf(name) {
+  const words = foodKey(name).split(' ').filter(w => w.length > 1 && !/\d/.test(w));
+  if (!words.length) return null;
+  for (const h of search(words.join(' '), 5)) { const nm = norm(nameOf(h.id)); if (words.every(w => nm.includes(w))) return h.id; }
+  return null;
+}
+export function unitsFor(it) {
+  if (it.id !== 'ai') return unitsOf(it.id);
+  if (it.like === undefined) it.like = likeOf(it.n);
+  return it.like && DB.byId.has(it.like) ? [['גרם', 1], ...unitsOf(it.like).slice(1)] : [['גרם', 1]];
+}
 export function setUnit(it, u) {
-  const unit = unitsOf(it.id).find(x => x[0] === u);
+  const unit = unitsFor(it).find(x => x[0] === u);
   if (!unit) return it;
   const g = gramsOf(it);
   it.u = unit[0]; it.gu = unit[1];
@@ -160,9 +171,9 @@ const NUMW = { 'חצי': .5, 'אחד': 1, 'אחת': 1, 'שני': 2, 'שתי': 2,
    The kind chosen last time becomes the default next time. */
 const VAGUE = {
   'עוף': [805, 8186, 850, 815, 1053], 'בשר': [609, 610, 624, 1478, 667], 'בשר בקר': [609, 610, 624, 1478],
-  'דג': [8260, 1298, 1360], 'הודו': [944, 982], 'בקר': [609, 610, 624, 1478]
+  'דג': [8260, 1298, 1360], 'גבינה צהובה': [8606, 431, 8609, 472], 'צהובה': [8606, 431, 8609, 472], 'הודו': [944, 982], 'בקר': [609, 610, 624, 1478]
 };
-const VAGUE_ASK = { 'עוף': 'איזה עוף?', 'בשר': 'איזה בשר?', 'בשר בקר': 'איזה בשר?', 'בקר': 'איזה בשר?', 'דג': 'איזה דג?', 'הודו': 'איזה הודו?' };
+const VAGUE_ASK = { 'עוף': 'איזה עוף?', 'בשר': 'איזה בשר?', 'בשר בקר': 'איזה בשר?', 'בקר': 'איזה בשר?', 'דג': 'איזה דג?', 'גבינה צהובה': 'כמה אחוז?', 'צהובה': 'כמה אחוז?', 'הודו': 'איזה הודו?' };
 export const vagueAsk = w => VAGUE_ASK[w] || 'איזה סוג?';
 export function retype(it, id) {          // the same amount, another kind of food
   const g = gramsOf(it), n = makeItem(id);
@@ -228,7 +239,7 @@ export function parse(text) {
     const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
     const vq = query.replace(/^ו(?=[א-ת]{2})/, ''), vq2 = vq.replace(COOK, '');
     const mine = MY[foodKey(vq)];
-    if (mine) {                          // from the user's own list (the AI's answer from before)
+    if (mine && !VAGUE[vq] && !VAGUE[vq2] && !(search(query, 1)[0] || (/^ו[א-ת]{2}/.test(query) && search(query.slice(1), 1)[0]))) {                          // from the user's own list (the AI's answer from before)
       const g = q != null && (!uw || isWeight(uw) || uw === 'גרם') ? q : Math.round((mine.g || 100) * (q || 1));
       out.push({ id: 'ai', my: true, n: mine.n, u: 'גרם', gu: 1, q: Math.max(1, g), per: mine.per.slice(0, 4) });
       continue;

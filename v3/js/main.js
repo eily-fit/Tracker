@@ -64,7 +64,7 @@ onSyncChange(() => { const el = $('#sync'); if (el) el.outerHTML = syncLine(); }
 
 addActions({
   tab: v => { session.tab = v; session.sheet = null; render(); $('#scr').scrollTop = 0; },
-  closeSheet: () => { session.sheet = null; render(); },
+  closeSheet: () => { if (session.onSheetClose && session.onSheetClose() === false) return; session.onSheetClose = null; session.sheet = null; render(); },
   backToWorkout: () => { session.tab = 'workout'; session.gym.view = 'active'; session.sheet = null; render(); $('#scr').scrollTop = 0; }
 });
 
