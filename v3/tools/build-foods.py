@@ -52,7 +52,7 @@ def unit_ix(name):
 bf_ids = []
 for i, x in enumerate(BF['drinks']):
     fid = 20001 + i
-    kc, p, c, fat = x['per100']
+    kc, c, p, fat = x['per100']          # the file lists kcal, carbs, protein, fat (as the chain's site does)
     pairs = [v for lab, ml in x['sizes'] for v in (unit_ix('כוס ' + lab), ml)]
     foods.append([fid, x['name'], kc, p, c, fat, pairs])
     if x['sizes']:

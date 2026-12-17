@@ -137,6 +137,16 @@ function likeOf(name) {
   for (const h of search(words.join(' '), 5)) { const nm = norm(nameOf(h.id)); if (words.every(w => nm.includes(w))) return h.id; }
   return null;
 }
+/* B-FRESH drinks logged before Dec 17 2026 had protein and carbs swapped: take the values from the list again */
+export function fixChain(items) {
+  let n = 0;
+  for (const it of items || []) {
+    if (!DB || !(it.id >= 20001 && it.id < 20200)) continue;
+    const f = DB.byId.get(it.id);
+    if (f && it.per && (it.per[1] !== f.per[1] || it.per[2] !== f.per[2])) { it.per = f.per.slice(); n++; }
+  }
+  return n;
+}
 export function unitsFor(it) {
   if (it.id !== 'ai') return unitsOf(it.id);
   if (it.like === undefined) it.like = likeOf(it.n);

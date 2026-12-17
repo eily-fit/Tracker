@@ -1,6 +1,7 @@
 /* The signed-in user's data, and saving it to the cloud.
    Saved data: the profile (settings, plans, the workout in progress, recent foods, deleted items),
    one document per day of food, and one document per finished workout. */
+import { fixChain } from './food.js';
 import { saveMember, loadProfile, saveProfile, loadDay, saveDay, loadWorkouts, saveWorkout, deleteWorkout, loadPhotos, savePhoto, deletePhoto, isPermissionError, isOffline, loadDayServer } from './cloud.js';
 
 export const MEALS = ['בוקר', 'צהריים', 'ערב', 'ביניים'];
@@ -104,6 +105,7 @@ export async function openDay(iso) {
   try { saved = await loadDay(uid, iso); unread.delete(iso); }
   catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); if (isOffline(e)) unread.add(iso); }
   session.day = { iso, meals: Object.assign(emptyMeals(), saved && saved.meals) };
+  if (MEALS.reduce((n, m) => n + fixChain(session.day.meals[m]), 0) && !unread.has(iso)) queue('day:' + iso);
 }
 
 /* call after changing session.day */

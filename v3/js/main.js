@@ -1,9 +1,9 @@
 /* FitPro 3: starts the app, shows the sign-in or the four screens, and the bottom menu. */
 import { onUser } from './cloud.js';
-import { S, session, startUser, stopUser, onSyncChange } from './state.js';
+import { S, session, startUser, stopUser, onSyncChange, MEALS, dayChanged, update } from './state.js';
 import { $, ic, esc, addActions, toast } from './ui.js';
 import { VERSION } from './config.js';
-import { loadFoods } from './food.js';
+import { loadFoods, fixChain } from './food.js';
 import { offlineCheck } from './offline.js';
 import { loadExercises, fmtTime } from './gym/model.js';
 import { rest } from './gym/rest.js';
@@ -73,6 +73,8 @@ onUser(async user => {
   $('#app').innerHTML = '<div class="boot">טוען…</div>';
   try { await Promise.all([startUser(user), loadFoods(), loadExercises()]); }
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
+  if (session.day && MEALS.reduce((n, m) => n + fixChain(session.day.meals[m]), 0)) dayChanged();   // B-FRESH values fixed
+  if ((S.savedMeals || []).reduce((n, m) => n + fixChain(m.items), 0)) update({ savedMeals: S.savedMeals });
   if (needsWelcome()) openWelcome(); else render();
   checkForUpdate();
   setTimeout(() => { if (navigator.onLine) offlineCheck(true); }, 4000);   // fill in anything not saved yet
