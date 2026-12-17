@@ -22,8 +22,8 @@ export async function loadFoods() {
     }
     byId.set(id, { id, name, per: [kc, p, c, f], units, drink: isDrink(name) });
   }
-  const basics = d.basics.map(([name, aliases, id, unit, grams, cooked]) => {
-    const b = { name, aliases: aliases ? aliases.split(',').map(norm).filter(Boolean) : [], id, unit, grams, cooked: !!cooked, key: norm(name) };
+  const basics = d.basics.map(([name, aliases, id, unit, grams, cooked, chain]) => {
+    const b = { name, aliases: aliases ? aliases.split(',').map(norm).filter(Boolean) : [], id, unit, grams, cooked: !!cooked, chain: !!chain, key: norm(name) };
     basicOf.set(id, b);
     return b;
   });
@@ -75,6 +75,7 @@ export function search(q, limit = 8) {
   return rs.length && rs[0].rank < 3 ? rs : r;
 }
 
+const CHAIN = /^(ביפרש|ביפרשׁ|bfresh|b-fresh)$/i;
 function searchWords(words, limit) {
   if (!words.length) return [];
   const exact = key => key === words.join(' ') || key.startsWith(words[0] + ' ');
@@ -82,11 +83,14 @@ function searchWords(words, limit) {
   const starts = key => key.startsWith(words[0]);
   const out = [], seen = new Set();
   const push = (id, name, rank) => { if (!seen.has(id)) { seen.add(id); out.push({ id, name, rank }); } };
+  /* a chain's drinks (ביפרש) come first only when the chain is named; otherwise after the regular foods ("צבר" is the fruit) */
+  const chainAsked = words.some(w => CHAIN.test(w));
   for (const b of DB.basics) {
-    if (exact(b.key) && has(b.key)) push(b.id, b.name, 0);
-    else if (starts(b.key) && has(b.key)) push(b.id, b.name, 0.5);
-    else if (b.aliases.some(a => a.startsWith(words[0]) && has(a))) push(b.id, b.name, 1);
-    else if (has(b.key) || b.aliases.some(has)) push(b.id, b.name, 2);
+    const later = b.chain && !chainAsked ? 4.5 : 0;
+    if (exact(b.key) && has(b.key)) push(b.id, b.name, 0 + later);
+    else if (starts(b.key) && has(b.key)) push(b.id, b.name, 0.5 + later);
+    else if (b.aliases.some(a => a.startsWith(words[0]) && has(a))) push(b.id, b.name, 1 + later);
+    else if (has(b.key) || b.aliases.some(has)) push(b.id, b.name, 2 + later);
   }
   /* the rest of the database: each word must start a word ("פרג" finds פרגית, not אספרגוס) */
   const atWord = key => words.every(w => key.startsWith(w) || key.includes(' ' + w) || key.includes(',' + w));

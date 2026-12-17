@@ -1,0 +1,2745 @@
+{
+ "source": "b-fresh.org.il, December 2026. Values per 100 ml (bowls per 100 g), without extras added at the counter.",
+ "drinks": [
+  {
+   "name": "משקה חם ביפרש צ'אי חלבי",
+   "menu": "B-HOT CHAI TEA חלבי",
+   "kind": "hot",
+   "aliases": [
+    "b-hot chai tea",
+    "bfresh hot chai tea",
+    "hot chai tea",
+    "בי פרש צ'אי חלבי",
+    "ביפרש צ'אי חלבי",
+    "צ'אי חלבי"
+   ],
+   "ingredients": "חליטת תה, תבלין צ'אי, חלב וכדורי טפיוקה",
+   "per100": [
+    40.0,
+    9.2,
+    0.2,
+    0.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש צ'אי טבעוני",
+   "menu": "B-HOT CHAI TEA טבעוני",
+   "kind": "hot",
+   "aliases": [
+    "b-hot chai tea",
+    "bfresh hot chai tea",
+    "hot chai tea",
+    "בי פרש צ'אי טבעוני",
+    "ביפרש צ'אי טבעוני",
+    "צ'אי טבעוני"
+   ],
+   "ingredients": "חליטת תה, תבלין צ'אי, משקה שיבולת שועל/סויה וכדורי טפיוקה",
+   "per100": [
+    55.0,
+    11.6,
+    1.0,
+    0.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש צ'אי הודי",
+   "menu": "B-HOT INDIAN CHAI",
+   "kind": "hot",
+   "aliases": [
+    "b-hot indian chai",
+    "bfresh hot indian chai",
+    "hot indian chai",
+    "בי פרש צ'אי הודי",
+    "ביפרש צ'אי הודי",
+    "צ'אי הודי"
+   ],
+   "ingredients": "מעדן חם, הל, קינמון, ג'ינג'ר, ציפורן, אגוז מוסקט, פלפל אנגלי, חלב וכדורי טפיוקה",
+   "per100": [
+    109.4,
+    11.2,
+    2.4,
+    5.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש מאצ'ה חם",
+   "menu": "B-HOT MATCHA TEA",
+   "kind": "hot",
+   "aliases": [
+    "b-hot matcha tea",
+    "bfresh hot matcha tea",
+    "hot matcha tea",
+    "בי פרש מאצ'ה חם",
+    "ביפרש מאצ'ה חם",
+    "מאצ'ה חם"
+   ],
+   "ingredients": "מעדן חם, מאצ'ה וכדורי טפיוקה",
+   "per100": [
+    84.0,
+    18.0,
+    2.0,
+    0.5
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש סיידר חם",
+   "menu": "B-HOT CIDER TEA",
+   "kind": "hot",
+   "aliases": [
+    "b-hot cider tea",
+    "bfresh hot cider tea",
+    "hot cider tea",
+    "בי פרש סיידר חם",
+    "ביפרש סיידר חם",
+    "סיידר חם"
+   ],
+   "ingredients": "חליטת סיידר, תפוז, קינמון, תפוח וכדורי טפיוקה",
+   "per100": [
+    72.2,
+    17.0,
+    0.2,
+    0.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש קרם קפה שוקולד חם",
+   "menu": "B-CREAM CAFE CHOCOLATE חם",
+   "kind": "hot",
+   "aliases": [
+    "b-cream cafe chocolate",
+    "bfresh cream cafe chocolate",
+    "cream cafe chocolate",
+    "בי פרש קרם קפה שוקולד חם",
+    "ביפרש קרם קפה שוקולד חם",
+    "קרם קפה שוקולד חם"
+   ],
+   "ingredients": "מעדן חם, קרם קפה, שוקולד, אגוזי לוז, קקאו, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    123.0,
+    15.0,
+    2.0,
+    6.5
+   ],
+   "proteinOnSite": 1.0,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש קרם קפה קלאסי חם",
+   "menu": "B-CREAM CAFE CLASSIC חם",
+   "kind": "hot",
+   "aliases": [
+    "b-cream cafe classic",
+    "bfresh cream cafe classic",
+    "cream cafe classic",
+    "בי פרש קרם קפה קלאסי חם",
+    "ביפרש קרם קפה קלאסי חם",
+    "קרם קפה קלאסי חם"
+   ],
+   "ingredients": "מעדן חם, קרם קפה, חלב וכדורי טפיוקה",
+   "per100": [
+    117.0,
+    13.0,
+    2.0,
+    6.5
+   ],
+   "proteinOnSite": 1.5,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש קרם קפה פקאן חם",
+   "menu": "B-CREAM CAFE PECAN חם",
+   "kind": "hot",
+   "aliases": [
+    "b-cream cafe pecan",
+    "bfresh cream cafe pecan",
+    "cream cafe pecan",
+    "בי פרש קרם קפה פקאן חם",
+    "ביפרש קרם קפה פקאן חם",
+    "קרם קפה פקאן חם"
+   ],
+   "ingredients": "מעדן חם, קרם קפה, פקאן, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    142.0,
+    16.0,
+    2.0,
+    8.0
+   ],
+   "proteinOnSite": 1.5,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש פאנקי חם",
+   "menu": "B-HOT FUNKY",
+   "kind": "hot",
+   "aliases": [
+    "b-hot funky",
+    "bfresh hot funky",
+    "hot funky",
+    "בי פרש פאנקי חם",
+    "ביפרש פאנקי חם",
+    "פאנקי חם"
+   ],
+   "ingredients": "מעדן חם, חמאת בוטנים, אגוזי לוז, בוטנים, קינמון, סילאן, חלב וכדורי טפיוקה",
+   "per100": [
+    137.8,
+    13.4,
+    3.2,
+    7.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "משקה חם ביפרש מחנה יהודה חם",
+   "menu": "B-HOT MACHNEYUDA",
+   "kind": "hot",
+   "aliases": [
+    "b-hot machneyuda",
+    "bfresh hot machneyuda",
+    "hot machneyuda",
+    "בי פרש מחנה יהודה חם",
+    "ביפרש מחנה יהודה חם",
+    "מחנה יהודה חם"
+   ],
+   "ingredients": "מעדן חם, סילאן, חמאת שקדים, טחינה, קוקוס קלוי, חמאת בוטנים, חלב וכדורי טפיוקה",
+   "per100": [
+    175.0,
+    13.0,
+    4.6,
+    11.5
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש הפי",
+   "menu": "B-HAPPY",
+   "kind": "shake",
+   "aliases": [
+    "b-happy",
+    "bfresh happy",
+    "happy",
+    "בי פרש הפי",
+    "ביפרש הפי",
+    "ביפרש סטאר",
+    "הפי",
+    "סטאר"
+   ],
+   "ingredients": "תות, בננה, חלב וניל וכדורי תות",
+   "per100": [
+    50.8,
+    9.8,
+    1.6,
+    0.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש ניו יורק ברולה",
+   "menu": "B-NYC BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-nyc brulee",
+    "bfresh nyc brulee",
+    "nyc",
+    "nyc brulee",
+    "בי פרש ניו יורק ברולה",
+    "ביפרש nyc",
+    "ביפרש ניו יורק ברולה",
+    "ניו יורק ברולה"
+   ],
+   "ingredients": "עוגיות אוראו, חלב וניל, קרם ברולה, קקאו, קצפת וכדורי טפיוקה",
+   "per100": [
+    77.6,
+    10.8,
+    1.6,
+    3.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש מורינגה",
+   "menu": "B-MORINGA",
+   "kind": "shake",
+   "aliases": [
+    "b-moringa",
+    "bfresh moringa",
+    "moringa",
+    "בי פרש מורינגה",
+    "ביפרש מורינגה",
+    "מורינגה"
+   ],
+   "ingredients": "מורינגה, סורבה פסיפלורה, אננס, תפוח ונענע",
+   "per100": [
+    73.6,
+    16.0,
+    1.0,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש הוואי",
+   "menu": "B-HAWAII",
+   "kind": "shake",
+   "aliases": [
+    "b-hawaii",
+    "bfresh hawaii",
+    "hawaii",
+    "בי פרש הוואי",
+    "ביפרש הוואי",
+    "הוואי"
+   ],
+   "ingredients": "ליצ'י, אננס, חלב קוקוס וכדורי קוקוס",
+   "per100": [
+    57.2,
+    12.4,
+    0.2,
+    0.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש ריו",
+   "menu": "B-RIO",
+   "kind": "shake",
+   "aliases": [
+    "b-rio",
+    "bfresh rio",
+    "rio",
+    "בי פרש ריו",
+    "ביפרש ריו",
+    "ריו"
+   ],
+   "ingredients": "אסאי, בננה, תמר, חלב קוקוס וכדורי טפיוקה",
+   "per100": [
+    55.0,
+    12.5,
+    0.5,
+    0.5
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש זנזיבר",
+   "menu": "B-ZANZIBAR",
+   "kind": "shake",
+   "aliases": [
+    "b-zanzibar",
+    "bfresh zanzibar",
+    "zanzibar",
+    "בי פרש זנזיבר",
+    "ביפרש זנזיבר",
+    "זנזיבר"
+   ],
+   "ingredients": "לימון, תות, סורבה פסיפלורה, אבטיח וכדורי תות",
+   "per100": [
+    57.0,
+    14.0,
+    0.2,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש איביזה",
+   "menu": "B-IBIZA",
+   "kind": "shake",
+   "aliases": [
+    "b-ibiza",
+    "bfresh ibiza",
+    "ibiza",
+    "איביזה",
+    "בי פרש איביזה",
+    "ביפרש איביזה"
+   ],
+   "ingredients": "לימון, אננס, סורבה פסיפלורה וכדורי אננס",
+   "per100": [
+    60.0,
+    14.2,
+    0.2,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש ג'מייקה",
+   "menu": "B-JAMAICA",
+   "kind": "shake",
+   "aliases": [
+    "b-jamaica",
+    "bfresh jamaica",
+    "jamaica",
+    "בי פרש ג'מייקה",
+    "ביפרש ג'מייקה",
+    "ג'מייקה"
+   ],
+   "ingredients": "לימון, קיווי, סורבה פסיפלורה, תפוח, נענע וכדורי אננס",
+   "per100": [
+    48.4,
+    11.2,
+    0.2,
+    0.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש קנקון",
+   "menu": "B-CANCUN",
+   "kind": "shake",
+   "aliases": [
+    "b-cancun",
+    "bfresh cancun",
+    "cancun",
+    "בי פרש קנקון",
+    "ביפרש קנקון",
+    "קנקון"
+   ],
+   "ingredients": "סברס, אבטיח, אננס, תפוח, נענע וכדורי ליצ'י",
+   "per100": [
+    52.4,
+    12.0,
+    0.8,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש מיאמי",
+   "menu": "B-MIAMI",
+   "kind": "shake",
+   "aliases": [
+    "b-miami",
+    "bfresh miami",
+    "miami",
+    "בי פרש מיאמי",
+    "ביפרש מיאמי",
+    "מיאמי"
+   ],
+   "ingredients": "תפוז, מנגו, מלון, סורבה פסיפלורה וכדורי מנגו",
+   "per100": [
+    57.0,
+    13.2,
+    0.6,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש צ'יל",
+   "menu": "B-CHILL",
+   "kind": "shake",
+   "aliases": [
+    "b-chill",
+    "bfresh chill",
+    "chill",
+    "בי פרש צ'יל",
+    "ביפרש צ'יל",
+    "צ'יל"
+   ],
+   "ingredients": "בננה, תמר, שיבולת שועל, פשתן, אגוזי מלך, חמאת שקדים, יוגורט וכדורי טפיוקה",
+   "per100": [
+    184.8,
+    27.2,
+    4.0,
+    6.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש פרי",
+   "menu": "B-FREE",
+   "kind": "shake",
+   "aliases": [
+    "b-free",
+    "bfresh free",
+    "free",
+    "בי פרש פרי",
+    "ביפרש ג'וקר",
+    "ביפרש פרי",
+    "ג'וקר",
+    "פרי"
+   ],
+   "ingredients": "מנגו, אננס, סורבה פסיפלורה, יוגורט וכדורי מנגו",
+   "per100": [
+    69.2,
+    15.0,
+    1.2,
+    0.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש וידה",
+   "menu": "B-VIDA",
+   "kind": "shake",
+   "aliases": [
+    "b-vida",
+    "bfresh vida",
+    "vida",
+    "בי פרש וידה",
+    "ביפרש וידה",
+    "וידה"
+   ],
+   "ingredients": "אסאי, מנגו, אוכמניות, סילאן, יוגורט וכדורי מנגו",
+   "per100": [
+    70.6,
+    14.4,
+    1.2,
+    3.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש סמארט",
+   "menu": "B-SMART",
+   "kind": "shake",
+   "aliases": [
+    "b-smart",
+    "bfresh smart",
+    "smart",
+    "בי פרש סמארט",
+    "ביפרש סמארט",
+    "סמארט"
+   ],
+   "ingredients": "תמר, טחינה, פקאן, סילאן, יוגורט וכדורי טפיוקה",
+   "per100": [
+    94.0,
+    12.0,
+    2.4,
+    4.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש ליים",
+   "menu": "B-LIME",
+   "kind": "shake",
+   "aliases": [
+    "b-lime",
+    "bfresh lime",
+    "lime",
+    "בי פרש ליים",
+    "ביפרש ליים",
+    "ליים"
+   ],
+   "ingredients": "קיווי, אננס, לימון, חלב וניל, נענע, תפוח, יוגורט וכדורי טפיוקה",
+   "per100": [
+    70.4,
+    14.6,
+    1.8,
+    0.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש לאב",
+   "menu": "B-LOVE",
+   "kind": "shake",
+   "aliases": [
+    "b-love",
+    "bfresh love",
+    "love",
+    "בי פרש לאב",
+    "ביפרש לאב",
+    "לאב"
+   ],
+   "ingredients": "תות, בננה, תמר, יוגורט וכדורי תות",
+   "per100": [
+    70.0,
+    16.0,
+    1.6,
+    0.2
+   ],
+   "proteinOnSite": 1.0,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש צ'וקונאט",
+   "menu": "B-CHOCONUT",
+   "kind": "shake",
+   "aliases": [
+    "b-choconut",
+    "bfresh choconut",
+    "choconut",
+    "בי פרש צ'וקונאט",
+    "ביפרש צ'וקונאט",
+    "צ'וקונאט"
+   ],
+   "ingredients": "שוקולד אגוזי לוז, חמאת בוטנים, ריבת חלב, קקאו, קרם ברולה, יוגורט, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    101.2,
+    10.0,
+    4.2,
+    6.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש ברלין",
+   "menu": "B-BERLIN",
+   "kind": "shake",
+   "aliases": [
+    "b-berlin",
+    "berlin",
+    "bfresh berlin",
+    "בי פרש ברלין",
+    "ביפרש ברלין",
+    "ברלין"
+   ],
+   "ingredients": "תות, אננס, סורבה פירות יער, יוגורט וכדורי תות",
+   "per100": [
+    68.0,
+    13.8,
+    1.6,
+    0.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש צ'רי ברי",
+   "menu": "B-CHERRY BERRY",
+   "kind": "shake",
+   "aliases": [
+    "b-cherry berry",
+    "bfresh cherry berry",
+    "cherry berry",
+    "בי פרש צ'רי ברי",
+    "ביפרש צ'רי ברי",
+    "צ'רי ברי"
+   ],
+   "ingredients": "דובדבן, אוכמניות, פירות יער, חלב וכדורי דובדבן",
+   "per100": [
+    76.6,
+    16.8,
+    1.8,
+    0.4
+   ],
+   "proteinOnSite": 1.0,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש אלפא",
+   "menu": "B-ALFA",
+   "kind": "shake",
+   "aliases": [
+    "alfa",
+    "b-alfa",
+    "bfresh alfa",
+    "אלפא",
+    "בי פרש אלפא",
+    "ביפרש אלפא"
+   ],
+   "ingredients": "ריבת חלב, קרמבל, קוקוס, חלב וניל, יוגורט וכדורי טפיוקה",
+   "per100": [
+    84.6,
+    7.8,
+    2.6,
+    4.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש פאנקי",
+   "menu": "B-FUNKY",
+   "kind": "shake",
+   "aliases": [
+    "b-funky",
+    "bfresh funky",
+    "funky",
+    "hero",
+    "בי פרש פאנקי",
+    "ביפרש hero",
+    "ביפרש הירו",
+    "ביפרש פאנקי",
+    "הירו",
+    "פאנקי"
+   ],
+   "ingredients": "חמאת בוטנים, בננה, אגוזי לוז, קינמון, חלב וניל וכדורי קרמל מלוח",
+   "per100": [
+    95.6,
+    16.8,
+    2.8,
+    2.0
+   ],
+   "proteinOnSite": 0.4,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש פיסטוק דרים",
+   "menu": "B-PISTACHIO DREAM",
+   "kind": "shake",
+   "aliases": [
+    "b-pistachio dream",
+    "bfresh pistachio dream",
+    "pistachio dream",
+    "pistacsio",
+    "בי פרש פיסטוק דרים",
+    "ביפרש pistacsio",
+    "ביפרש פיסטוק דרים",
+    "פיסטוק דרים"
+   ],
+   "ingredients": "קרם פיסטוק, קרמבל, קרם ברולה, יוגורט, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    120.8,
+    10.4,
+    4.0,
+    7.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש פינק לוטי",
+   "menu": "B-PINK LOTI",
+   "kind": "shake",
+   "aliases": [
+    "b-pink loti",
+    "bfresh pink loti",
+    "pink loti",
+    "בי פרש פינק לוטי",
+    "ביפרש פינק לוטי",
+    "פינק לוטי"
+   ],
+   "ingredients": "תות, שוקולד אגוזי לוז, יוגורט, חלב וניל וכדורי תות",
+   "per100": [
+    48.0,
+    6.0,
+    1.5,
+    2.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש בננה לוטי",
+   "menu": "B-BANANA LOTI",
+   "kind": "shake",
+   "aliases": [
+    "b-banana loti",
+    "banana loti",
+    "bfresh banana loti",
+    "בי פרש בננה לוטי",
+    "ביפרש בננה לוטי",
+    "בננה לוטי"
+   ],
+   "ingredients": "בננה, שוקולד אגוזי לוז, יוגורט, חלב וניל וכדורי קרמל מלוח",
+   "per100": [
+    87.2,
+    11.8,
+    3.4,
+    3.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש ניו יורק",
+   "menu": "B-NEW YORK",
+   "kind": "shake",
+   "aliases": [
+    "b-new york",
+    "bfresh new york",
+    "cookie",
+    "new york",
+    "בי פרש ניו יורק",
+    "ביפרש cookie",
+    "ביפרש ניו יורק",
+    "ביפרש קוקי",
+    "ניו יורק",
+    "קוקי"
+   ],
+   "ingredients": "עוגיות אוראו, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    58.6,
+    8.6,
+    2.0,
+    2.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש צ'רי אסאי",
+   "menu": "B-CHERRY ACAI",
+   "kind": "shake",
+   "aliases": [
+    "b-cherry acai",
+    "bfresh cherry acai",
+    "cherry acai",
+    "בי פרש צ'רי אסאי",
+    "ביפרש צ'רי אסאי",
+    "צ'רי אסאי"
+   ],
+   "ingredients": "דובדבן, תות, אסאי וכדורי דובדבן",
+   "per100": [
+    75.4,
+    14.8,
+    0.4,
+    1.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש אנרג'י",
+   "menu": "B-ENERGY",
+   "kind": "shake",
+   "aliases": [
+    "b-energy",
+    "bfresh energy",
+    "energy",
+    "אנרג'י",
+    "בי פרש אנרג'י",
+    "ביפרש אנרג'י"
+   ],
+   "ingredients": "בננה, תמר, גרנולה, פשתן, צ'יה, אגוזים, חמאת שקדים וכדורי טפיוקה",
+   "per100": [
+    79.0,
+    12.8,
+    1.6,
+    2.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש לייב",
+   "menu": "B-LIVE",
+   "kind": "shake",
+   "aliases": [
+    "b-live",
+    "bfresh live",
+    "live",
+    "בי פרש לייב",
+    "ביפרש לייב",
+    "לייב"
+   ],
+   "ingredients": "תות, חמוציות, חלב קוקוס, סורבה פירות יער וכדורי קוקוס",
+   "per100": [
+    77.2,
+    17.4,
+    0.2,
+    0.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש אסאי",
+   "menu": "B-ACAI",
+   "kind": "shake",
+   "aliases": [
+    "acai",
+    "b-acai",
+    "bfresh acai",
+    "אסאי",
+    "בי פרש אסאי",
+    "ביפרש אסאי"
+   ],
+   "ingredients": "אסאי, מנגו, תפוח וסורבה פירות יער",
+   "per100": [
+    32.0,
+    8.0,
+    0.5,
+    0.0
+   ],
+   "proteinOnSite": 0.0,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש קו סמוי",
+   "menu": "B-KO SAMUI",
+   "kind": "shake",
+   "aliases": [
+    "b-ko samui",
+    "bfresh ko samui",
+    "ko samui",
+    "בי פרש קו סמוי",
+    "ביפרש קו סמוי",
+    "ביפרש קוסמוי",
+    "קו סמוי",
+    "קוסמוי"
+   ],
+   "ingredients": "אננס, מלון, חלב קוקוס וכדורי אננס",
+   "per100": [
+    47.0,
+    9.6,
+    0.4,
+    0.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש מג'יק",
+   "menu": "B-MAGIC",
+   "kind": "shake",
+   "aliases": [
+    "b-magic",
+    "bfresh magic",
+    "magic",
+    "בי פרש מג'יק",
+    "ביפרש מג'יק",
+    "מג'יק"
+   ],
+   "ingredients": "תות, בננה, יוגורט, חלב וניל, רוטב מרשמלו וכדורי תות",
+   "per100": [
+    82.4,
+    13.4,
+    2.0,
+    2.4
+   ],
+   "proteinOnSite": 1.2,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש בייגלה קרים",
+   "menu": "B-BAGEL CREAM",
+   "kind": "shake",
+   "aliases": [
+    "b-bagel cream",
+    "bagel cream",
+    "bfresh bagel cream",
+    "בי פרש בייגלה קרים",
+    "בייגל",
+    "בייגלה קרים",
+    "ביפרש בייגל",
+    "ביפרש בייגלה קרים"
+   ],
+   "ingredients": "קרמבל, בייגלה, מחית בייגלה, חלב וניל וכדורי קרמל מלוח",
+   "per100": [
+    72.8,
+    11.0,
+    1.6,
+    2.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש יאנג",
+   "menu": "B-YOUNG",
+   "kind": "shake",
+   "aliases": [
+    "b-young",
+    "bfresh young",
+    "young",
+    "בי פרש יאנג",
+    "ביפרש יאנג",
+    "יאנג"
+   ],
+   "ingredients": "בננה, שוקולד אגוזי לוז, יוגורט, חלב וניל וכדורי קרמל מלוח",
+   "per100": [
+    94.8,
+    17.8,
+    1.8,
+    1.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש צ'רי",
+   "menu": "B-CHERRY",
+   "kind": "drink",
+   "aliases": [
+    "b-cherry",
+    "bfresh cherry",
+    "cherry",
+    "בבל טי",
+    "בי פרש צ'רי",
+    "ביפרש בבל טי",
+    "ביפרש צ'רי",
+    "צ'רי"
+   ],
+   "ingredients": "דובדבן, ליצ'י וכדורי דובדבן",
+   "per100": [
+    49.4,
+    12.0,
+    0.0,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     700
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש טארו מילק טי",
+   "menu": "B-TARO MILK TEA",
+   "kind": "drink",
+   "aliases": [
+    "b-taro milk tea",
+    "bfresh taro milk tea",
+    "taro milk tea",
+    "בבל טי",
+    "בי פרש טארו מילק טי",
+    "ביפרש בבל טי",
+    "ביפרש טארו מילק טי",
+    "טארו מילק טי"
+   ],
+   "ingredients": "טארו, חלב קוקוס, משקה שיבולת שועל וכדורי טפיוקה",
+   "per100": [
+    60.4,
+    10.5,
+    0.6,
+    1.8
+   ],
+   "proteinOnSite": null,
+   "estimated": true,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש סאנרייז",
+   "menu": "B-SUNRISE",
+   "kind": "drink",
+   "aliases": [
+    "b-sunrise",
+    "bfresh sunrise",
+    "sunrise",
+    "בבל טי",
+    "בי פרש סאנרייז",
+    "ביפרש בבל טי",
+    "ביפרש סאנרייז",
+    "סאנרייז"
+   ],
+   "ingredients": "מנגו, סברס, חליטת לואיזה, לימונדה וכדורי מנגו וטפיוקה",
+   "per100": [
+    53.8,
+    13.4,
+    0.2,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש בלו לגון",
+   "menu": "B-BLUE LAGOON",
+   "kind": "drink",
+   "aliases": [
+    "b-blue lagoon",
+    "bfresh blue lagoon",
+    "blue lagoon",
+    "בבל טי",
+    "בי פרש בלו לגון",
+    "ביפרש בבל טי",
+    "ביפרש בלו לגון",
+    "בלו לגון"
+   ],
+   "ingredients": "ספירולינה כחולה, חליטת תה שחור, אפרסק, לימונדה וכדורי מנגו וטפיוקה",
+   "per100": [
+    32.6,
+    8.1,
+    0.8,
+    0.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש מאצ'ה מילק טי חלבי",
+   "menu": "B-MATCHA MILK TEA חלבי",
+   "kind": "drink",
+   "aliases": [
+    "b-matcha milk tea",
+    "bfresh matcha milk tea",
+    "matcha milk tea",
+    "בבל טי",
+    "בי פרש מאצ'ה מילק טי חלבי",
+    "ביפרש בבל טי",
+    "ביפרש מאצ'ה מילק טי חלבי",
+    "מאצ'ה מילק טי חלבי"
+   ],
+   "ingredients": "מאצ'ה, חלב, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    71.6,
+    5.6,
+    1.6,
+    5.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש מאצ'ה מילק טי טבעוני",
+   "menu": "B-MATCHA MILK TEA טבעוני",
+   "kind": "drink",
+   "aliases": [
+    "b-matcha milk tea",
+    "bfresh matcha milk tea",
+    "matcha milk tea",
+    "בבל טי",
+    "בי פרש מאצ'ה מילק טי טבעוני",
+    "ביפרש בבל טי",
+    "ביפרש מאצ'ה מילק טי טבעוני",
+    "מאצ'ה מילק טי טבעוני"
+   ],
+   "ingredients": "מאצ'ה, חלב קוקוס, משקה שיבולת שועל וכדורי טפיוקה",
+   "per100": [
+    43.0,
+    7.8,
+    0.4,
+    1.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש צ'ינו",
+   "menu": "B-CHINO",
+   "kind": "drink",
+   "aliases": [
+    "b-chino",
+    "bfresh chino",
+    "chino",
+    "בבל טי",
+    "בי פרש צ'ינו",
+    "ביפרש בבל טי",
+    "ביפרש צ'ינו",
+    "צ'ינו"
+   ],
+   "ingredients": "חליטת קפה, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    53.4,
+    9.2,
+    2.2,
+    0.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש היביסקוס",
+   "menu": "B-HIBISCUS",
+   "kind": "drink",
+   "aliases": [
+    "b-hibiscus",
+    "bfresh hibiscus",
+    "hibiscus",
+    "בבל טי",
+    "בי פרש היביסקוס",
+    "ביפרש בבל טי",
+    "ביפרש היביסקוס",
+    "היביסקוס"
+   ],
+   "ingredients": "חליטת היביסקוס, סורבה פירות יער וכדורי טפיוקה",
+   "per100": [
+    34.0,
+    8.4,
+    0.0,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש טייגר",
+   "menu": "B-TIGER",
+   "kind": "drink",
+   "aliases": [
+    "b-tiger",
+    "bfresh tiger",
+    "tiger",
+    "בבל טי",
+    "בי פרש טייגר",
+    "ביפרש בבל טי",
+    "ביפרש טייגר",
+    "טייגר"
+   ],
+   "ingredients": "חליטת תה שחור, חלב, ריבת חלב וכדורי טפיוקה",
+   "per100": [
+    74.6,
+    14.4,
+    1.8,
+    1.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרנבל",
+   "menu": "B-CARNAVAL",
+   "kind": "drink",
+   "aliases": [
+    "b-carnaval",
+    "bfresh carnaval",
+    "carnaval",
+    "carnival",
+    "בבל טי",
+    "בי פרש קרנבל",
+    "ביפרש carnival",
+    "ביפרש בבל טי",
+    "ביפרש קרנבל",
+    "קרנבל"
+   ],
+   "ingredients": "אסאי, חליטת תה שחור, פסיפלורה, לימונדה וכדורי מנגו וטפיוקה",
+   "per100": [
+    45.6,
+    8.8,
+    0.4,
+    1.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש צ'רי ברולה",
+   "menu": "B-CHERRY BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-cherry brulee",
+    "bfresh cherry brulee",
+    "cherry brulee",
+    "בי פרש צ'רי ברולה",
+    "ביפרש צ'רי ברולה",
+    "צ'רי ברולה"
+   ],
+   "ingredients": "דובדבן, חלב וניל, קצפת וכדורי דובדבן",
+   "per100": [
+    121.0,
+    20.8,
+    1.8,
+    3.6
+   ],
+   "proteinOnSite": 1.0,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרמל ברולה",
+   "menu": "B-CARAMEL BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-caramel brulee",
+    "bfresh caramel brulee",
+    "caramel brulee",
+    "בי פרש קרמל ברולה",
+    "ביפרש קרמל ברולה",
+    "קרמל ברולה"
+   ],
+   "ingredients": "טופי קרמל, חלב וניל, קרם וניל, קצפת וכדורי טפיוקה",
+   "per100": [
+    149.2,
+    14.0,
+    2.4,
+    9.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש טארו ברולה",
+   "menu": "B-TARO BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-taro brulee",
+    "bfresh taro brulee",
+    "taro brulee",
+    "בי פרש טארו ברולה",
+    "ביפרש טארו ברולה",
+    "טארו ברולה"
+   ],
+   "ingredients": "טארו, חלב וניל, קרם ברולה, קצפת וכדורי טפיוקה",
+   "per100": [
+    124.8,
+    9.8,
+    1.8,
+    7.4
+   ],
+   "proteinOnSite": 1.0,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש פינק ברולה",
+   "menu": "B-PINK BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-pink brulee",
+    "bfresh pink brulee",
+    "pink brulee",
+    "בי פרש פינק ברולה",
+    "ביפרש פינק ברולה",
+    "פינק ברולה"
+   ],
+   "ingredients": "תות, חלב וניל, ריבת חלב, קרם ברולה, קצפת וכדורי תות",
+   "per100": [
+    103.8,
+    15.8,
+    2.0,
+    3.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש מאצ'ה ברולה",
+   "menu": "B-MATCHA BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-matcha brulee",
+    "bfresh matcha brulee",
+    "matcha brulee",
+    "בי פרש מאצ'ה ברולה",
+    "ביפרש מאצ'ה ברולה",
+    "מאצ'ה ברולה"
+   ],
+   "ingredients": "מאצ'ה, חלב וניל, קרם ברולה, קצפת וכדורי טפיוקה",
+   "per100": [
+    103.6,
+    16.2,
+    1.8,
+    3.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש לוטוס ברולה",
+   "menu": "B-LOTUS BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-lotus brulee",
+    "bfresh lotus brulee",
+    "lotus brulee",
+    "בי פרש לוטוס ברולה",
+    "ביפרש לוטוס ברולה",
+    "לוטוס ברולה"
+   ],
+   "ingredients": "לוטוס, חלב, קפה, ריבת חלב, קרם ברולה, קצפת וכדורי טפיוקה",
+   "per100": [
+    152.6,
+    21.0,
+    2.4,
+    6.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש שוקו ברולה",
+   "menu": "B-CHOCO BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-choco brulee",
+    "bfresh choco brulee",
+    "choco brulee",
+    "בי פרש שוקו ברולה",
+    "ביפרש שוקו ברולה",
+    "שוקו ברולה"
+   ],
+   "ingredients": "שוקולד אגוזי לוז, חלב וניל, קקאו, קרם ברולה, קצפת וכדורי טפיוקה",
+   "per100": [
+    187.6,
+    17.0,
+    3.2,
+    13.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרם קפה קלאסי",
+   "menu": "B-CREAM CAFE CLASSIC",
+   "kind": "drink",
+   "aliases": [
+    "b-cream cafe classic",
+    "bfresh cream cafe classic",
+    "cream cafe classic",
+    "בי פרש קרם קפה קלאסי",
+    "ביפרש קרם קפה קלאסי",
+    "קרם קפה קלאסי"
+   ],
+   "ingredients": "קרם קפה, חלב וכדורי טפיוקה",
+   "per100": [
+    80.0,
+    7.0,
+    1.4,
+    5.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרם קפה קוקי",
+   "menu": "B-CREAM CAFE COOKIE",
+   "kind": "drink",
+   "aliases": [
+    "b-cream cafe cookie",
+    "bfresh cream cafe cookie",
+    "cream cafe cookie",
+    "בי פרש קרם קפה קוקי",
+    "ביפרש קרם קפה קוקי",
+    "קרם קפה קוקי"
+   ],
+   "ingredients": "קרם קפה, עוגיות אוראו, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    68.0,
+    10.4,
+    1.6,
+    2.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרם קפה שוקולד",
+   "menu": "B-CREAM CAFE CHOCOLATE",
+   "kind": "drink",
+   "aliases": [
+    "b-cream cafe chocolate",
+    "bfresh cream cafe chocolate",
+    "cream cafe chocolate",
+    "בי פרש קרם קפה שוקולד",
+    "ביפרש קרם קפה שוקולד",
+    "קרם קפה שוקולד"
+   ],
+   "ingredients": "קרם קפה, שוקולד אגוזי לוז, קקאו, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    140.0,
+    13.5,
+    2.5,
+    8.5
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרם קפה ברולה",
+   "menu": "B-CREAM CAFE BRULEE",
+   "kind": "drink",
+   "aliases": [
+    "b-cream cafe brulee",
+    "bfresh cream cafe brulee",
+    "cream cafe brulee",
+    "בי פרש קרם קפה ברולה",
+    "ביפרש קרם קפה ברולה",
+    "קרם קפה ברולה"
+   ],
+   "ingredients": "קרם קפה, קרם ברולה, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    123.6,
+    10.0,
+    2.2,
+    8.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרם קפה מאצ'ה",
+   "menu": "B-CREAM CAFE MATCHA",
+   "kind": "drink",
+   "aliases": [
+    "b-cream cafe matcha",
+    "bfresh cream cafe matcha",
+    "cream cafe matcha",
+    "בי פרש קרם קפה מאצ'ה",
+    "ביפרש קרם קפה מאצ'ה",
+    "קרם קפה מאצ'ה"
+   ],
+   "ingredients": "קרם קפה, מאצ'ה, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    117.0,
+    6.0,
+    2.0,
+    9.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרם קפה טירמיסו",
+   "menu": "B-CREAM CAFE TIRAMISU",
+   "kind": "drink",
+   "aliases": [
+    "b-cream cafe tiramisu",
+    "bfresh cream cafe tiramisu",
+    "cream cafe tiramisu",
+    "בי פרש קרם קפה טירמיסו",
+    "ביפרש קרם קפה טירמיסו",
+    "קרם קפה טירמיסו"
+   ],
+   "ingredients": "קרם קפה, קרמבל, חלב וניל, קצפת וכדורי טפיוקה",
+   "per100": [
+    158.8,
+    17.8,
+    2.2,
+    8.8
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "משקה ביפרש קרם קפה פקאן",
+   "menu": "B-CREAM CAFE PECAN",
+   "kind": "drink",
+   "aliases": [
+    "b-cream cafe pecan",
+    "bfresh cream cafe pecan",
+    "cream cafe pecan",
+    "בי פרש קרם קפה פקאן",
+    "ביפרש קרם קפה פקאן",
+    "קרם קפה פקאן"
+   ],
+   "ingredients": "קרם קפה, פקאן, חלב וניל וכדורי טפיוקה",
+   "per100": [
+    117.4,
+    11.0,
+    2.2,
+    7.2
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "קערת ביפרש ספיישל",
+   "menu": "B-SPECIAL BOWL",
+   "kind": "bowl",
+   "aliases": [
+    "b-special bowl",
+    "bfresh special bowl",
+    "special bowl",
+    "בי פרש ספיישל",
+    "ביפרש ספיישל",
+    "ספיישל"
+   ],
+   "ingredients": "בננה, תמר, טחינה, בוטנים, חמאת שקדים, אגוזי מלך, קוקוס קלוי וחלב קוקוס, בלי התוספות",
+   "per100": [
+    113.2,
+    14.4,
+    1.8,
+    5.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": []
+  },
+  {
+   "name": "קערת ביפרש בלאק פורסט",
+   "menu": "B-BLACK FOREST BOWL",
+   "kind": "bowl",
+   "aliases": [
+    "b-black forest bowl",
+    "bfresh black forest bowl",
+    "black forest bowl",
+    "בי פרש בלאק פורסט",
+    "ביפרש בלאק פורסט",
+    "בלאק פורסט"
+   ],
+   "ingredients": "תות, אוכמניות, סורבה פירות יער ויוגורט, בלי התוספות",
+   "per100": [
+    46.6,
+    9.6,
+    0.8,
+    0.4
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": []
+  },
+  {
+   "name": "שייק ביפרש בנפיט",
+   "menu": "B-BENEFIT",
+   "kind": "shake",
+   "aliases": [
+    "b-benefit",
+    "benefit",
+    "bfresh benefit",
+    "בי פרש בנפיט",
+    "ביפרש בנפיט",
+    "בנפיט"
+   ],
+   "ingredients": "תפוז, מנגו, אננס, מלון וצ'יה",
+   "per100": [
+    37.0,
+    7.0,
+    1.0,
+    0.3
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש מאצ'ה",
+   "menu": "B-MATCHA",
+   "kind": "shake",
+   "aliases": [
+    "b-matcha",
+    "bfresh matcha",
+    "matcha",
+    "בי פרש מאצ'ה",
+    "ביפרש מאצ'ה",
+    "מאצ'ה"
+   ],
+   "ingredients": "מאצ'ה, אננס, מלון, דבש, תפוח ונענע",
+   "per100": [
+    44.0,
+    11.0,
+    0.5,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש ספירולינה",
+   "menu": "B-SPIRULINA",
+   "kind": "shake",
+   "aliases": [
+    "b-spirulina",
+    "bfresh spirulina",
+    "spirulina",
+    "בי פרש ספירולינה",
+    "ביפרש ספירולינה",
+    "ספירולינה"
+   ],
+   "ingredients": "ספירולינה ירוקה, בננה, תמר, דבש וחמאת שקדים",
+   "per100": [
+    67.0,
+    12.0,
+    1.5,
+    1.5
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש מנקאי",
+   "menu": "B-MANKAI",
+   "kind": "shake",
+   "aliases": [
+    "b-mankai",
+    "bfresh mankai",
+    "mankai",
+    "בי פרש מנקאי",
+    "ביפרש מנקאי",
+    "מנקאי"
+   ],
+   "ingredients": "מנקאי, מנגו, אננס, תפוז, ג'ינג'ר, קיווי ודבש",
+   "per100": [
+    52.0,
+    12.0,
+    1.0,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש דטוקס",
+   "menu": "B-DETOX",
+   "kind": "shake",
+   "aliases": [
+    "b-detox",
+    "bfresh detox",
+    "detox",
+    "בי פרש דטוקס",
+    "ביפרש דטוקס",
+    "דטוקס"
+   ],
+   "ingredients": "ספירולינה ירוקה, מנקאי, בננה, לימון, דבש, בזיליקום, אננס, תפוח ונענע",
+   "per100": [
+    42.0,
+    9.5,
+    1.0,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש בלו ספיריט",
+   "menu": "B-BLUE SPIRIT",
+   "kind": "shake",
+   "aliases": [
+    "b-blue spirit",
+    "bfresh blue spirit",
+    "blue spirit",
+    "בי פרש בלו ספיריט",
+    "ביפרש בלו ספיריט",
+    "בלו ספיריט"
+   ],
+   "ingredients": "ספירולינה כחולה, אבטיח, מלון, אננס, תפוז ודבש",
+   "per100": [
+    44.0,
+    10.0,
+    1.0,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש צבר",
+   "menu": "B-SABRA",
+   "kind": "shake",
+   "aliases": [
+    "b-sabra",
+    "bfresh sabra",
+    "sabra",
+    "בי פרש צבר",
+    "ביפרש סברס",
+    "ביפרש צבר",
+    "סברס",
+    "צבר"
+   ],
+   "ingredients": "סברס, תות, אננס, אוכמניות, תפוח ודבש",
+   "per100": [
+    34.0,
+    8.0,
+    0.5,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש זונדר",
+   "menu": "B-ZUNDER",
+   "kind": "shake",
+   "aliases": [
+    "b-zunder",
+    "bfresh zunder",
+    "zunder",
+    "בי פרש זונדר",
+    "ביפרש זונדר",
+    "זונדר"
+   ],
+   "ingredients": "ספירולינה ירוקה, תפוח, נענע ולימון",
+   "per100": [
+    50.0,
+    11.5,
+    1.0,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש בלוז",
+   "menu": "B-BLUES",
+   "kind": "shake",
+   "aliases": [
+    "b-blues",
+    "bfresh blues",
+    "blues",
+    "בי פרש בלוז",
+    "ביפרש בלוז",
+    "בלוז"
+   ],
+   "ingredients": "ספירולינה כחולה, תפוח, ג'ינג'ר, לימון ודבש",
+   "per100": [
+    38.2,
+    9.6,
+    0.2,
+    0.0
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     500
+    ],
+    [
+     "M",
+     650
+    ]
+   ]
+  },
+  {
+   "name": "שייק ביפרש מחנה יהודה",
+   "menu": "B-MACHNEYUDA",
+   "kind": "shake",
+   "aliases": [
+    "b-machneyuda",
+    "bfresh machneyuda",
+    "machne yehuda",
+    "machneyuda",
+    "בי פרש מחנה יהודה",
+    "ביפרש machne yehuda",
+    "ביפרש מחנה יהודה",
+    "מחנה יהודה"
+   ],
+   "ingredients": "תמר, טחינה, חמאת שקדים, בוטנים, אגוזי מלך, קוקוס קלוי, חלב קוקוס וכדורי טפיוקה",
+   "per100": [
+    164.8,
+    23.4,
+    2.6,
+    6.6
+   ],
+   "proteinOnSite": null,
+   "estimated": false,
+   "sizes": [
+    [
+     "S",
+     350
+    ],
+    [
+     "M",
+     500
+    ],
+    [
+     "L",
+     650
+    ]
+   ]
+  }
+ ],
+ "noValuesOnSite": [
+  "B - BRULEE TIRAMISU",
+  "B - MATCHA TIRAMISU",
+  "B - NYC TIRAMISU",
+  "B - DUBAI TIRAMISU",
+  "B - LOTUS TIRAMISU",
+  "B - ALFA TIRAMISU",
+  "B - CHOCOLATE STRAWBERRY",
+  "B - CHOCOLATE LOTUS",
+  "B - CHOCOLATE COCONUT",
+  "B - CHOCOLATE WHITE",
+  "B - CHOCOLATE CLASSIC",
+  "B-HOT OATMEAL",
+  "B-ACAI BOWL",
+  "B-CINNAMON CRUMBLE",
+  "B-CINNAMON CRUNCH",
+  "B-CINNAMON DREAM",
+  "B-FRESH YOGURT",
+  "B-PRO"
+ ]
+}
