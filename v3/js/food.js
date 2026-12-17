@@ -240,6 +240,10 @@ export function parse(text) {
     for (const w of UNIT_WORDS) if (s.includes(' ' + w + ' ')) { uw = PLURAL[w] === undefined ? w : PLURAL[w]; s = s.replace(' ' + w + ' ', ' '); break; }
     let sz = null;
     if (uw === 'פרוסה') { const z = s.match(/\s(דקה|דקות|בינונית|בינוניות|עבה|עבות)\s/); if (z) { sz = { דקות: 'דקה', בינוניות: 'בינונית', עבות: 'עבה' }[z[1]] || z[1]; s = s.replace(z[0], ' '); } }
+    /* cup / egg size: "ריו L", "שייק גדול" → the unit that ends with that size, when the food has one */
+    let cs = null;
+    const cz = s.match(/\s(s|m|l|xl|קטן|קטנה|בינוני|בינונית|גדול|גדולה)\s/i);
+    if (cz) { cs = { קטן: 'S', קטנה: 'S', בינוני: 'M', בינונית: 'M', גדול: 'L', גדולה: 'L' }[cz[1]] || cz[1].toUpperCase(); if (/^[a-z]+$/i.test(cz[1])) s = s.replace(cz[0], ' '); }
     const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
     const vq = query.replace(/^ו(?=[א-ת]{2})/, ''), vq2 = vq.replace(COOK, '');
     const mine = MY[foodKey(vq)];
@@ -263,6 +267,8 @@ export function parse(text) {
       const b = DB.basicOf.get(hit.id);
       unit = (b && b.unit.startsWith(uw) && units.find(x => x[0] === b.unit)) ? b.unit : (units.find(x => x[0].startsWith(uw)) || [null])[0];
     }
+    if (cs && !isWeight(unit || 'x') && !(uw && unit && unit.startsWith('פרוסה'))) { const hw = { S: /\s(קטנה|קטן)$/, M: /\s(בינונית|בינוני)$/, L: /\s(גדולה|גדול)$/ }[cs];
+      const su = units.find(x => x[0].endsWith(' ' + cs)) || (hw && /[א-ת]/.test(cz[1]) && units.find(x => hw.test(x[0]))); if (su) unit = su[0]; }
     if (!unit && q != null && q >= 20) unit = units[0][0];        // "200 פרגית" means grams
     const it = makeItem(hit.id, unit, unit ? q ?? (isWeight(unit) ? 100 : 1) : undefined);
     if (!unit && q != null) it.q = q;
