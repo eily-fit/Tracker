@@ -4,7 +4,7 @@
 import { S, session, MEALS, update, dayChanged } from '../state.js';
 import { serverOn, call, toBase64, shrinkPhoto } from '../server.js';
 import { startScan, stopScan, readPhoto, findProduct, keepProduct, productItem, readLabel, validCode } from './barcode.js';
-import { aiItem, search, parse, makeItem, setUnitPrefs, retype, vagueAsk, setMyFoods, foodKey, unitsFor, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate, nameOf } from '../food.js';
+import { aiItem, search, parse, makeItem, setUnitPrefs, retype, vagueAsk, setMyFoods, foodKey, unitsFor, setFavs, unitsOf, isWeight, setUnit, setKind, kindsOf, kcalOf, macroOf, gramsOf, labelOf, foodById, isolate, nameOf } from '../food.js';
 import { $, esc, N, ic, fmt, addActions, toast } from '../ui.js';
 
 let add = null;   // { step, text, items, meal, ed, editing: {meal, idx} | null }
@@ -17,7 +17,7 @@ export function autoMeal() {
 
 let draft = null;   // a list closed with ✕ before saving: comes back the next time the screen opens
 export function openAdd(meal, focus = true) {
-  setUnitPrefs(S.unitPref); setMyFoods(S.myFoods);
+  setUnitPrefs(S.unitPref); setMyFoods(S.myFoods); setFavs(S.favs);
   if (draft && draft.items.length && Date.now() - draft.at < 6 * 3600e3) {
     add = { ...draft.add, step: 'items', editing: null }; if (meal) add.meal = meal; draft = null;
     session.sheet = addSheet; session.onSheetClose = sheetX; session.render();
@@ -140,6 +140,10 @@ document.addEventListener('change', async e => {
   }
 });
 
+/* ---------- regular products: single things he has often (a protein shake), each with its own name and amount ---------- */
+const isFav = x => !!x.fav && (S.favs || []).some(f => f.id === x.fav);
+function favItem(x) { const y = structuredClone(x); delete y.g; delete y.gn; delete y.opts; delete y.vw; delete y.fav; return y; }
+
 /* ---------- the fixed meals: a folder for each meal of the day (בוקר, צהריים, ערב, ביניים) ---------- */
 export const catOf = m => MEALS.includes(m.cat) ? m.cat : 'אחרות';
 const mealK = m => Math.round(m.items.reduce((s, x) => s + kcalOf(x), 0));
@@ -183,6 +187,7 @@ function typeStep(a) {
     <div class="inp" style="align-items:flex-start"><textarea id="addq" rows="2" placeholder="למשל: 200 גרם פרגית, שתי פרוסות לחם וכוס חלב" style="flex:1;background:none;border:0;color:inherit;font:16px Heebo,sans-serif;resize:none;min-height:52px">${esc(a.text)}</textarea></div>
     ${toolsRow(a)}
     <div id="sug" class="sug">${sugHTML(a.text)}</div>
+    ${(S.favs || []).length ? `<div class="lbl">המוצרים הקבועים שלי</div><div class="chips favs">${S.favs.map(f => `<button type="button" class="chip" data-a="adFav" data-v="${esc(f.id)}">${ic('heart')}${esc(f.name)}</button>`).join('')}</div>` : ''}
     <button type="button" class="fold-btn" data-a="adFolder"><span>${ic('star')}</span><b>הארוחות הקבועות שלי</b><small>${(S.savedMeals || []).length ? `${N((S.savedMeals || []).length)} ארוחות · לפי בוקר, צהריים וערב` : 'עוד אין'}</small>${ic('back')}</button>
     ${recent.length ? `<div class="lbl">אכלת לאחרונה</div><div class="chips">${recent.map((r, j) => `<button type="button" class="chip" data-a="adRecent" data-v="${j}">${esc(makeItem(r.id, r.u, r.q).n)}</button>`).join('')}</div>` : ''}`,
     foot: `<div style="display:grid;grid-template-columns:${a.items.length ? '1fr 2fr' : '1fr'};gap:8px">${a.items.length ? `<button type="button" class="btn" data-a="adToItems">חזרה (${N(a.items.length)})</button>` : ''}<button type="button" class="btn v" data-a="adParse">המשך</button></div>`
@@ -241,12 +246,13 @@ function editStep(a) {
   return {
     back: a.editing ? null : ['adToItems'],
     title: esc(x.n),
-    body: `<div class="card" style="background:var(--card2);display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="lbl">${kinds.length > 1 ? 'סוג' : 'מוצר'}</div><b>${esc(x.n)}</b></div><button type="button" class="chip" data-a="adKinds">${ic('swap')}${kinds.length > 1 ? 'החלף סוג' : 'החלף'}</button></div>
+    body: `<div class="card" style="background:var(--card2);display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="lbl">${kinds.length > 1 ? 'סוג' : 'מוצר'} · השם (אפשר לשנות)</div><input id="adName" class="nm-in" value="${esc(x.n)}" aria-label="שם הפריט"></div><button type="button" class="chip" data-a="adKinds">${ic('swap')}${kinds.length > 1 ? 'החלף סוג' : 'החלף'}</button></div>
     ${x.ai && x.why ? `<div class="lbl">${ic('star')} הערכת AI: ${esc(x.why)}</div>` : ''}
     <div class="lbl">כמה? (אפשר ללחוץ על המספר ולהקליד)</div>
     <div class="stp" style="justify-content:center"><button type="button" data-a="adQty" data-v="${w ? -10 : -0.5}" aria-label="פחות">−</button><input id="adq" type="number" inputmode="decimal" value="${x.q}" aria-label="כמות" style="width:96px;text-align:center;background:var(--card2);border:1px solid var(--edge);border-radius:12px;padding:6px 0;color:inherit;font:700 20px Heebo,sans-serif"><button type="button" data-a="adQty" data-v="${w ? 10 : 0.5}" aria-label="יותר">+</button></div>
     <div class="chips">${units.map(([u, g]) => `<button type="button" class="chip${x.u === u ? ' on' : ''}" data-a="adUnit" data-v="${esc(u)}">${esc(isWeight(u) ? u : `${isolate(u)} · ${g} ${drink ? 'מ״ל' : 'ג׳'}`)}</button>`).join('')}</div>
     <div class="lbl" id="adPro" style="text-align:center">${w || x.old ? '' : `בסך הכל ${N(fmt(Math.round(gramsOf(x))))} ${drink ? 'מ״ל' : 'גרם'} · `}${N(Math.round(macroOf(x, 'p')))} גרם חלבון</div>
+    ${x.unknown ? '' : `<button type="button" class="wq-opt${isFav(x) ? ' on' : ''}" data-a="adFavToggle"><span><b>${ic('heart')} ${isFav(x) ? 'במוצרים הקבועים שלי' : 'שמור במוצרים הקבועים שלי'}</b><small>${isFav(x) ? 'לחיצה מוציאה אותו משם' : 'יופיע למעלה ב"מה אכלת?", עם השם והכמות האלה. אפשר גם להגיד את השם שלו'}</small></span>${isFav(x) ? ic('check') : ''}</button>`}
     <div class="card" style="background:var(--card2);text-align:center"><b class="nums" id="adKcal" style="font-size:28px">${fmt(kcalOf(x))}</b><div class="lbl">קלוריות</div></div>`,
     foot: `<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" type="button" data-a="adDelEd" aria-label="מחק">${ic('trash')}</button><button class="btn v" type="button" data-a="adEdDone">${a.editing ? 'שמור' : 'עדכן'}</button></div>`
   };
@@ -279,6 +285,7 @@ document.addEventListener('input', e => {
   if (!add) return;
   if (e.target.id === 'addq') { add.text = e.target.value; $('#sug').innerHTML = sugHTML(add.text); }
   if (e.target.id === 'adGname') add.gname = e.target.value;
+  if (e.target.id === 'adName') { const v = e.target.value.trim(); if (v.length >= 2) add.items[add.ed].n = v.slice(0, 80); }
   if (e.target.id === 'kq') $('#kres').innerHTML = kindList(add.items[add.ed], e.target.value.trim());
   if (e.target.id === 'adq') {
     const v = parseFloat(e.target.value);
@@ -458,6 +465,19 @@ addActions({
     keepProduct(prod); add.items.push(productItem(prod)); add.bc = null; add.step = 'items'; rerender();
     toast('נשמר. בפעם הבאה הוא יעלה לבד');
   },
+  adFav: v => { const f = (S.favs || []).find(z => z.id === v); if (!f) return; const it = structuredClone(f.item); it.fav = f.id; add.items.unshift(it); add.step = 'items'; rerender(); toast(`נוסף: ${f.name}`); },
+  adFavToggle: () => {
+    const x = add.items[add.ed], favs = [...(S.favs || [])];
+    if (isFav(x)) { update({ favs: favs.filter(f => f.id !== x.fav) }); delete x.fav; toast('הוצא מהמוצרים הקבועים'); }
+    else {
+      const name = String(x.n || '').trim();
+      if (name.length < 2) return toast('תן לו שם');
+      const id = 'p' + Date.now().toString(36);
+      update({ favs: [{ id, name, item: favItem(x) }, ...favs.filter(f => f.name !== name)].slice(0, 40) }); x.fav = id;
+      toast(`נשמר. בפעם הבאה: לחיצה על "${name}" למעלה, או פשוט להגיד את השם`);
+    }
+    setFavs(S.favs); rerender();
+  },
   adFolder: () => { add.step = 'saved'; add.fTab = null; add.fq = ''; rerender(); },
   adFTab: v => { add.fTab = v; add.fq = ''; rerender(); },
   adToType: () => { stopScan(); add.step = 'type'; rerender(); },
@@ -502,6 +522,8 @@ addActions({
     add.step = 'edit'; rerender(); },
   adKindBack: () => { add.step = 'edit'; rerender(); },
   adEdDone: () => {
+    const cur = add.items[add.ed];
+    if (cur && isFav(cur)) { update({ favs: S.favs.map(f => f.id === cur.fav ? { ...f, name: cur.n, item: favItem(cur) } : f) }); setFavs(S.favs); }
     if (add.editing) {
       const { meal, idx } = add.editing;
       session.day.meals[meal][idx] = add.items[0];

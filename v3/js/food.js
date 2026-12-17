@@ -229,6 +229,9 @@ function splitRuns(seg) {
 
 /* foods the AI estimated once are kept in the user's own list, so the next time they come from there, not from the AI */
 let MY = {};
+/* the user's regular products ("שייק חלבון"): said by their name, they come in as saved (name, amount, unit) */
+let FAVS = [];
+export const setFavs = f => { FAVS = f || []; };
 export const setMyFoods = m => { MY = m || {}; };
 const COOK = /\s(מבושל|מבושלת|מבושלים|מבושלות|צלוי|צלויה|אפוי|אפויה|בתנור|על האש|מטוגן|מטוגנת|על הגריל|בגריל|ביתי|ביתית)$/;
 export const foodKey = t => norm(wordsToNumbers(String(t || ''))).replace(/\d+(?:[.,]\d+)?%?/g, ' ')
@@ -256,6 +259,15 @@ export function parse(text) {
     if (cz) { cs = { קטן: 'S', קטנה: 'S', בינוני: 'M', בינונית: 'M', גדול: 'L', גדולה: 'L' }[cz[1]] || cz[1].toUpperCase(); if (/^[a-z]+$/i.test(cz[1])) s = s.replace(cz[0], ' '); }
     const query = s.replace(/\s(של|גדול|גדולה|קטן|קטנה)\s/g, ' ').trim();
     const vq = query.replace(/^ו(?=[א-ת]{2})/, ''), vq2 = vq.replace(COOK, '');
+    const fav = FAVS.find(f => foodKey(f.name) === foodKey(vq));
+    if (fav) {
+      const it = structuredClone(fav.item);
+      if (q != null) {                 // "300 גרם שייק חלבון" = that weight; "2 שייק חלבון" = twice the saved amount
+        if (uw && (isWeight(uw) || uw === 'גרם' || uw === 'ג' || uw === 'מל' || uw === 'מ״ל')) { it.u = it.id === 'ai' ? 'גרם' : unitsOf(it.id)[0][0]; it.gu = 1; it.q = q; }
+        else it.q = Math.round(it.q * q * 100) / 100;
+      }
+      it.fav = fav.id; out.push(it); continue;
+    }
     const mine = MY[foodKey(vq)];
     if (mine && !VAGUE[vq] && !VAGUE[vq2] && !(search(query, 1)[0] || (/^ו[א-ת]{2}/.test(query) && search(query.slice(1), 1)[0]))) {                          // from the user's own list (the AI's answer from before)
       const g = q != null && (!uw || isWeight(uw) || uw === 'גרם') ? q : Math.round((mine.g || 100) * (q || 1));

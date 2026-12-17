@@ -463,3 +463,5 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .bc-f small{position:absolute;inset-inline-start:auto;inset-inline-end:12px;bottom:10px;color:var(--mute);font-size:12px}
 .bc-f.wide input{font-weight:500;font-size:16px}
 .off-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.off-row b{display:block;font-size:15px}.off-row small{color:var(--mute);font-size:12.5px;line-height:1.5}
+.nm-in{width:100%;box-sizing:border-box;background:none;border:0;border-bottom:1px dashed var(--edge);color:inherit;font:700 16px Heebo,sans-serif;padding:2px 0;outline:none}.nm-in:focus{border-bottom-color:var(--vi)}
+.chips.favs .chip .i{color:var(--pk);width:14px;height:14px}

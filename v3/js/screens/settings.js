@@ -56,6 +56,10 @@ function foodFolder() {
             `<span style="display:flex;gap:6px;align-items:center"><button type="button" class="chip" data-a="stMealCat" data-v="${j}" aria-label="העבר לתיקייה אחרת">${MEALS.includes(m.cat) ? m.cat : 'בחר תיקייה'}</button><button type="button" class="ib sm3" data-a="stMealDel" data-v="${j}" aria-label="מחק">${ic('trash')}</button></span>`)).join('') : ''; }).join('')
         + '<div class="lbl">לחיצה על שם התיקייה ליד ארוחה מעבירה אותה לתיקייה הבאה.</div>'
       : '<div class="lbl">עוד אין. כשבונים ארוחה: "שמור גם כארוחה קבועה".</div>')
+    + sub('מוצרים קבועים')
+    + ((S.favs || []).length
+      ? S.favs.map(f => row(esc(f.name), `${esc(labelOf(f.item))} · ${N(fmt(kcalOf(f.item)))} קל׳`, `<button type="button" class="ib sm3" data-a="stFavDel" data-v="${esc(f.id)}" aria-label="מחק">${ic('trash')}</button>`)).join('')
+      : '<div class="lbl">עוד אין. בכל פריט: "שמור במוצרים הקבועים שלי".</div>')
     + sub('יום חדש')
     + chipsRow('מתי מתחיל יום חדש', 'בשעה הזאת העיגול מתאפס. עובד בלילות? בחר שעה מאוחרת.',
       [0, 2, 4, 6].map(h => chip((S.dayStart || 0) === h, 'stDayStart', h, h ? hour(h) : 'חצות')).join(''));
@@ -318,6 +322,7 @@ addActions({
   stSets: v => { update({ defSets: clamp((S.defSets || 3) + +v, 1, 8) }); render(); },
   stTheme: v => { update({ theme: v }); render(); },
   stWelcome: () => openWelcome(),
+  stFavDel: v => { update({ favs: (S.favs || []).filter(f => f.id !== v) }); render(); toast('נמחק'); },
   stMealDel: v => { const m = (S.savedMeals || [])[+v]; if (!m) return; toast(`למחוק את "${m.name}"?`, { action: 'stMealDelYes', label: 'מחק', value: v }); },
   stMealCat: v => { const L = [...(S.savedMeals || [])], m = L[+v]; if (!m) return; const i = MEALS.indexOf(m.cat); L[+v] = { ...m, cat: MEALS[(i + 1) % MEALS.length] }; update({ savedMeals: L }); render(); },
   stMealDelYes: v => { update({ savedMeals: (S.savedMeals || []).filter((_, i) => i !== +v) }); render(); toast('נמחק'); },
