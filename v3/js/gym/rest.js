@@ -6,6 +6,9 @@ import { fmtTime } from './model.js';
 export let rest = null;          // { total, left } while counting
 let timer = null, audio = null, onEnd = () => {};
 export const whenRestEnds = fn => { onEnd = fn; };
+/* the screen shows the rest clock only while a rest runs: told when it starts and when it stops */
+let onChange = () => {};
+export const whenRestChanges = fn => { onChange = fn; };
 
 export const restFor = ex => (S.restEx && S.restEx[ex]) || S.restDef;
 
@@ -70,6 +73,7 @@ export function startRest(seconds) {
   clearInterval(timer);
   wakeSound();
   rest = { total: seconds, left: seconds, end: Date.now() + seconds * 1000 };
+  onChange();
   paint();
   timer = setInterval(() => {
     rest.left = Math.ceil((rest.end - Date.now()) / 1000);
@@ -83,7 +87,7 @@ export function startRest(seconds) {
   }, 1000);
 }
 
-export function stopRest() { clearInterval(timer); rest = null; }
+export function stopRest() { clearInterval(timer); rest = null; onChange(); }
 
 export function adjustRest(sec) {
   if (!rest) return;

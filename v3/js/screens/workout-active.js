@@ -4,7 +4,7 @@ import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
 import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
-import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds, letSleep } from '../gym/rest.js';
+import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds, whenRestChanges, letSleep } from '../gym/rest.js';
 
 export const G = session.gym = session.gym || {};
 const W = () => S.active;
@@ -95,12 +95,14 @@ const confetti = () => {
 /* ---------- the screen ---------- */
 /* the rest clock can be dragged anywhere on the screen; where you leave it, it stays */
 const pillPos = () => { const p = S.restPos; return p ? `style="inset-inline-start:auto;left:${(p.x * 100).toFixed(1)}%;bottom:${Math.round(p.b)}px;transform:translateX(-50%)"` : ''; };
+/* the rest clock appears when a rest starts and disappears when it ends */
+whenRestChanges(() => { const slot = document.getElementById('restSlot'); if (slot) slot.innerHTML = rest ? restPill() : ''; });
 const restPill = () => `<button type="button" class="rpill" data-a="wRest" aria-label="מנוחה. אפשר לגרור" ${pillPos()}>${ic('clock')}<b class="nums" id="restSmall">${fmtTime(rest ? Math.max(rest.left, 0) : S.restDef)}</b></button>`;
 
 export function activeView() {
   const A = W(), c = A.cur, info = c.ex ? exInfo(c.ex) : null, last = c.ex ? lastOf(c.ex) : null, sides = sidesFor(c.g);
   const plan = A.plan && S.plans[A.plan];
-  return `<div class="hd"><button class="ib" type="button" data-a="gView" data-v="home" aria-label="חזרה">${ic('back')}</button><div style="flex:1"><small>${N(short(A.date))} · ${A.id ? 'עריכת אימון' : 'אימון פעיל'}</small><input id="wName" class="tin" value="${esc(A.name)}" aria-label="שם האימון"></div>${restPill()}</div>
+  return `<div class="hd"><button class="ib" type="button" data-a="gView" data-v="home" aria-label="חזרה">${ic('back')}</button><div style="flex:1"><small>${N(short(A.date))} · ${A.id ? 'עריכת אימון' : 'אימון פעיל'}</small><input id="wName" class="tin" value="${esc(A.name)}" aria-label="שם האימון"></div><span id="restSlot">${rest ? restPill() : ''}</span></div>
   ${plan ? `<div class="card"><div class="lbl">האימון הקבוע: ${esc(A.plan)}</div><div class="chips" style="margin-top:6px">${plan.items.map((x, j) => { const done = A.done.some(d => d.ex === x); return `<button type="button" class="chip${c.ex === x ? ' on' : ''}${done ? ' dn3' : ''}" data-a="wLoadEx" data-v="${esc(x)}">${done ? ic('check') : ''}${N((j + 1) + '.')} ${esc(x)}</button>`; }).join('')}</div></div>` : ''}
   ${musclePanel(A, c)}
   <div class="card">
