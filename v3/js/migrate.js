@@ -121,6 +121,7 @@ export async function migrateOnce() {
     const key = String(s.session_id || s.workout_id || isoOfAny(s.date));
     (groups[key] = groups[key] || []).push(s);
   }
+  if (session.workoutsReady) await session.workoutsReady;
   const haveW = new Set(session.workouts.map(w => w.id));
   for (const [key, sets] of Object.entries(groups)) {
     const id = 'old-' + key.replace(/[^\w-]/g, '').slice(0, 60);

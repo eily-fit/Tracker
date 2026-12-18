@@ -59,15 +59,48 @@ export const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStar
 export const todayIso = () => isoOf(new Date(Date.now() - (S.dayStart || 0) * 3600e3));
 
 /* ---------- sign-in / sign-out ---------- */
+/* ---------- opening fast: a copy of the last state on the phone ----------
+   Signing in checks with the internet first, which can take a few seconds. Meanwhile the app shows the last
+   state kept on the phone (settings and today's food), and anything added during those seconds is kept:
+   once the cloud data arrives, the newer local changes win and are saved. */
+const SNAP = 'fp3snap';
+let snapTimer = null, preview = null;
+function writeSnap() {
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => {
+    const id = uid || (preview && preview.uid);
+    if (!id || !session.user) return;
+    try { localStorage.setItem(SNAP, JSON.stringify({ uid: id, email: session.user.email || '', at: Date.now(), S, day: session.day && session.day.iso === todayIso() ? session.day : null })); } catch (_) {}
+  }, 400);
+}
+export function readSnap() {
+  try { const x = JSON.parse(localStorage.getItem(SNAP) || 'null'); return x && x.uid && x.S && Date.now() - x.at < 45 * 864e5 ? x : null; } catch (_) { return null; }
+}
+export const dropSnap = () => { try { localStorage.removeItem(SNAP); } catch (_) {} };
+export function startPreview(snap) {
+  preview = { uid: snap.uid, profile: null, days: {}, later: [] };
+  session.user = { uid: snap.uid, email: snap.email, preview: true };
+  for (const k of Object.keys(S)) delete S[k];
+  Object.assign(S, structuredClone(DEFAULTS), snap.S);
+  const iso = todayIso();
+  session.day = snap.day && snap.day.iso === iso ? { iso, meals: Object.assign(emptyMeals(), snap.day.meals) } : { iso, meals: emptyMeals() };
+  session.workouts = session.workouts || [];
+}
+export const previewUid = () => preview && preview.uid;
+
 export async function startUser(user) {
+  const pv = preview && preview.uid === user.uid ? preview : null;
+  preview = null;
   uid = user.uid;
   session.user = user;
   for (const k of Object.keys(S)) delete S[k];
+  if (!pv) session.workouts = [];
   let saved = null;
   profileUnread = false;
   try { saved = await loadProfile(uid); }
   catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); profileUnread = isOffline(e); }
   Object.assign(S, structuredClone(DEFAULTS), saved || {});
+  if (pv && pv.profile) { Object.assign(S, pv.profile); queue('profile'); }     // changed while opening: the newer one wins
   const fresh = S.trash.filter(x => Date.now() - x.at < TRASH_DAYS * 864e5);
   if (fresh.length !== S.trash.length) { S.trash = fresh; queue('profile'); }
   if (!saved && session.sync !== 'denied' && !profileUnread) { S.createdAt = new Date().toISOString(); queue('profile'); }
@@ -79,12 +112,20 @@ export async function startUser(user) {
     saveMember(uid, { email: user.email || '', name: S.name || '', joined: S.createdAt || '', seen: todayIso() }).catch(() => {});
   }
   await openDay(todayIso());
-  try { session.workouts = await loadWorkouts(uid); }
-  catch (e) { session.workouts = []; setSync(isPermissionError(e) ? 'denied' : 'offline'); }
+  if (pv) {
+    for (const iso of Object.keys(pv.days)) {
+      if (session.day && session.day.iso === iso) { session.day.meals = Object.assign(emptyMeals(), pv.days[iso]); queue('day:' + iso); }
+      else queue('day:' + iso, u => saveDay(u, iso, { meals: pv.days[iso] }));
+    }
+    for (const [what, fn] of pv.later) queue(what, fn);
+  }
+  writeSnap();
+  /* the workouts are not needed for the first screen: they arrive a moment later */
+  session.workoutsReady = loadWorkouts(uid).then(w => { const ids = new Set(w.map(x => x.id)); session.workouts = [...w, ...(session.workouts || []).filter(x => !ids.has(x.id))]; }, e => { session.workouts = session.workouts || []; setSync(isPermissionError(e) ? 'denied' : 'offline'); });
 }
 
 export function stopUser() {
-  uid = null;
+  uid = null; preview = null; dropSnap();
   session.user = null;
   session.day = null;
   session.workouts = [];
@@ -155,7 +196,15 @@ export const profileChanged = () => queue('profile');
 /* ---------- saving: grouped, about a second after the last change ---------- */
 const pending = {};   // what -> { timer, run }
 function queue(what, saveFn) {
-  if (!uid) return;
+  if (!uid) {
+    if (!preview) return;
+    if (what === 'profile') preview.profile = structuredClone(S);
+    else if (what.startsWith('day:') && !saveFn) preview.days[what.slice(4)] = structuredClone(session.day.meals);
+    else if (saveFn) preview.later.push([what, saveFn]);
+    writeSnap();
+    return;
+  }
+  writeSnap();
   clearTimeout(pending[what]?.timer);
   setSync('saving');
   const forUid = uid;

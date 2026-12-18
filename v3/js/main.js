@@ -1,6 +1,6 @@
 /* FitPro 3: starts the app, shows the sign-in or the four screens, and the bottom menu. */
 import { onUser } from './cloud.js';
-import { S, session, startUser, stopUser, onSyncChange, MEALS, dayChanged, update } from './state.js';
+import { S, session, startUser, stopUser, onSyncChange, MEALS, dayChanged, update, readSnap, startPreview, previewUid } from './state.js';
 import { $, ic, esc, addActions, toast } from './ui.js';
 import { VERSION } from './config.js';
 import { loadFoods, fixChain } from './food.js';
@@ -68,14 +68,28 @@ addActions({
   backToWorkout: () => { session.tab = 'workout'; session.gym.view = 'active'; session.sheet = null; render(); $('#scr').scrollTop = 0; }
 });
 
+/* open at once from the copy on the phone, while signing in checks with the internet */
+let previewing = false;
+(async () => {
+  const snap = readSnap();
+  if (!snap) return;
+  try { await loadFoods(); } catch (_) { return; }
+  if (session.user && !session.user.preview) return;      // the real sign-in already finished
+  startPreview(snap); previewing = true;
+  if (!session.welcome) render();
+})();
+
 onUser(async user => {
-  if (!user) { stopUser(); render(); return; }
-  $('#app').innerHTML = '<div class="boot">טוען…</div>';
+  if (!user) { previewing = false; stopUser(); render(); return; }
+  const quiet = previewing && previewUid() === user.uid;
+  previewing = false;
+  if (!quiet) $('#app').innerHTML = '<div class="boot">טוען…</div>';
   try { await Promise.all([startUser(user), loadFoods(), loadExercises()]); }
   catch (e) { $('#app').innerHTML = '<div class="boot">לא הצלחתי לטעון. בדוק את החיבור ונסה שוב.</div>'; return; }
   if (session.day && MEALS.reduce((n, m) => n + fixChain(session.day.meals[m]), 0)) dayChanged();   // B-FRESH values fixed
   if ((S.savedMeals || []).reduce((n, m) => n + fixChain(m.items), 0)) update({ savedMeals: S.savedMeals });
   if (needsWelcome()) openWelcome(); else render();
+  session.workoutsReady && session.workoutsReady.then(() => { if (session.tab !== 'home') render(); });
   checkForUpdate();
   setTimeout(() => { if (navigator.onLine) offlineCheck(true); }, 4000);   // fill in anything not saved yet
   setTimeout(() => calLinkOnce().then(() => syncPhone(false)).then(r => { if (r) render(); }).catch(() => {}), 2500);
