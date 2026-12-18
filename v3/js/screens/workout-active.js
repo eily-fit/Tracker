@@ -80,7 +80,7 @@ function saveExercise(silent) {
   A.cur = newCurrent(next ? exInfo(next).g : c.g, c.eq);
   if (next) { A.cur.ex = next; fillFromLast(A.cur); }
   profileChanged();
-  if (!silent) { toast(record ? `שיא חדש ב${item.ex}!` : 'התרגיל נשמר'); startRest(restFor(item.ex)); }
+  if (!silent) { toast(record ? `שיא חדש ב${item.ex}!` : 'התרגיל נשמר'); if (!rest) startRest(restFor(item.ex)); }   // a rest already running keeps going
   return true;
 }
 
@@ -240,7 +240,7 @@ document.addEventListener('input', e => {
     const [j, f] = t.dataset.set.split('|'), s = C().sets[+j];
     s[f] = t.value;
     if ((f === 'r' || f === 'w') && t.value && !s.restStarted && C().ex && S.autoRest !== false) {
-      s.restStarted = true; wakeSound(); startRest(restFor(C().ex));
+      s.restStarted = true; wakeSound(); if (!rest) startRest(restFor(C().ex));   // never restarts a running rest
     }
     profileChanged();
     return;
