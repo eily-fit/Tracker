@@ -2,7 +2,7 @@
    move to another day (then pick the meal there), or delete. */
 import { S, session, MEALS, dayChanged, todayIso, update } from '../state.js';
 import { loadDay, saveDay } from '../cloud.js';
-import { kcalOf, isWeight } from '../food.js';
+import { kcalOf, isWeight, gramsOf } from '../food.js';
 import { esc, N, fmt, ic, addActions, toast } from '../ui.js';
 import { openEdit, removeItems } from './addfood.js';
 
@@ -45,11 +45,15 @@ function menuSheet() {
     foot: `<button type="button" class="btn v" data-a="fmSaveOk">שמור</button>`
   };
   if (M.step === 'qty') {
-    const nk = Math.round(k * M.factor);
+    const nk = Math.round(k * M.factor), g0 = Math.round(items().reduce((a, x) => a + gramsOf(x), 0));
     return {
       back: ['fmStep', 'main'], title: 'כמה מהארוחה?',
-      body: `${head}<div class="stp" style="justify-content:center;margin:10px 0"><button type="button" data-a="fmFactor" data-v="-1" aria-label="פחות">−</button><b class="nums" style="font-size:22px;min-width:90px;text-align:center">${M.factor === 1 ? 'כמו שהיה' : M.factor === 0.5 ? 'חצי' : '×' + M.factor}</b><button type="button" data-a="fmFactor" data-v="1" aria-label="יותר">+</button></div>
-      <div class="card" style="background:var(--card2);text-align:center"><b class="nums" style="font-size:26px">${fmt(nk)}</b><div class="lbl">קלוריות אחרי השינוי</div></div>
+      body: `${head}
+      ${g0 ? `<div class="card fm-g"><div><div class="lbl">כל הארוחה כמו שנרשמה</div><b>${N(fmt(g0))} גרם</b></div>
+        <label><span class="lbl">כמה גרם אכלת?</span><input id="fmGrams" type="number" inputmode="numeric" value="${Math.round(g0 * M.factor)}" aria-label="כמה גרם אכלת"></label></div>
+        <div class="lbl" style="text-align:center">או לפי חלק מהמנה:</div>` : ''}
+      <div class="stp" style="justify-content:center;margin:10px 0"><button type="button" data-a="fmFactor" data-v="-1" aria-label="פחות">−</button><b class="nums" style="font-size:22px;min-width:90px;text-align:center">${M.factor === 1 ? 'כמו שהיה' : M.factor === 0.5 ? 'חצי' : '×' + M.factor}</b><button type="button" data-a="fmFactor" data-v="1" aria-label="יותר">+</button></div>
+      <div class="card" style="background:var(--card2);text-align:center"><b class="nums" id="fmKcal" style="font-size:26px">${fmt(nk)}</b><div class="lbl">קלוריות אחרי השינוי</div></div>
       <div class="lbl">כל הפריטים בארוחה משתנים באותו יחס. לשנות פריט אחד, לוחצים עליו.</div>`,
       foot: `<button type="button" class="btn v" data-a="fmQtyOk">עדכן</button>`
     };
@@ -111,7 +115,7 @@ addActions({
     if (M.kind === 'i') { const { meal, idxs } = M; M = null; openEdit(meal, idxs[0]); return; }
     M.step = 'qty'; M.factor = 1; render();
   },
-  fmFactor: v => { const steps = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3]; const i = steps.indexOf(M.factor); M.factor = steps[Math.max(0, Math.min(steps.length - 1, i + +v))]; render(); },
+  fmFactor: v => { const steps = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3]; let i = steps.indexOf(M.factor); if (i < 0) i = steps.findIndex(x => x > M.factor) - (+v > 0 ? 1 : 0); M.factor = steps[Math.max(0, Math.min(steps.length - 1, i + +v))]; render(); },
   fmQtyOk: () => {
     for (const x of items()) x.q = isWeight(x.u) ? Math.max(1, Math.round(x.q * M.factor)) : Math.max(0.25, Math.round(x.q * M.factor * 4) / 4);
     dayChanged(); done('הכמות עודכנה');
@@ -154,3 +158,12 @@ document.addEventListener('pointerup', cancel);
 document.addEventListener('pointercancel', cancel);
 document.addEventListener('click', e => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
+
+/* typing the grams eaten sets the share of the whole meal; the numbers update in place */
+document.addEventListener('input', e => {
+  if (!M || M.step !== 'qty' || e.target.id !== 'fmGrams') return;
+  const g0 = items().reduce((a, x) => a + gramsOf(x), 0), v = +e.target.value;
+  if (!(g0 > 0 && v > 0)) return;
+  M.factor = Math.round(v / g0 * 1000) / 1000;
+  const k = document.getElementById('fmKcal'); if (k) k.textContent = fmt(Math.round(items().reduce((a, x) => a + kcalOf(x), 0) * M.factor));
+});
