@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage, loadOf, LOADS } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds, whenRestChanges, letSleep } from '../gym/rest.js';
 
@@ -97,6 +97,14 @@ const confetti = () => {
 const pillPos = () => { const p = S.restPos; return p ? `style="inset-inline-start:auto;left:${(p.x * 100).toFixed(1)}%;bottom:${Math.round(p.b)}px;transform:translateX(-50%)"` : ''; };
 /* the rest clock appears when a rest starts and disappears when it ends */
 whenRestChanges(() => { const slot = document.getElementById('restSlot'); if (slot) slot.innerHTML = rest ? restPill() : ''; });
+/* how the weight of this exercise is counted, in one line; an exercise of his own asks once */
+function loadNote(ex) {
+  const info = exInfo(ex), L = loadOf(ex);
+  if (info.e === 'שלי' && !info.load) return `<div class="load-q"><div class="lbl">איך לספור את המשקל בתרגיל הזה?</div><div class="chips">${LOADS.map(([k, t]) => `<button type="button" class="chip sm4" data-a="wLoad" data-v="${k}">${t}</button>`).join('')}</div></div>`;
+  if (L === 'bar') return `<div class="lbl load-l">מוט: מקלידים כמה יש בכל צד. בסיכום נספרים שני הצדדים ועוד המוט (${N(S.barKg ?? 20)} ק״ג)</div>`;
+  if (L === 'db') return `<div class="lbl load-l">מקלידים משקולת אחת. "שתי ידיים" נספר פעמיים בסיכום</div>`;
+  return '';
+}
 const restPill = () => `<button type="button" class="rpill" data-a="wRest" aria-label="מנוחה. אפשר לגרור" ${pillPos()}>${ic('clock')}<b class="nums" id="restSmall">${fmtTime(rest ? Math.max(rest.left, 0) : S.restDef)}</b></button>`;
 
 export function activeView() {
@@ -109,7 +117,8 @@ export function activeView() {
     <div class="lbl">תרגיל</div><div class="pickl"><button type="button" class="pickb" data-a="pickOpen" data-v="cur"><span>${c.ex ? esc(c.ex) : 'בחר תרגיל'}</span><span>▾</span></button>${c.ex && hasFigure(c.ex) ? `<button type="button" class="ib vid" data-a="wHowTo" aria-label="סרטון: איך עושים">${ic('video')}</button>` : ''}<button type="button" class="ib" data-a="pickOpen" data-v="new" aria-label="תרגיל חדש">${ic('plus')}</button></div>
     ${info && !hasFigure(c.ex) ? `<div class="lbl" style="margin-top:8px">${esc(info.e)}${info.i ? ' · ' + esc(info.i) : ''}</div>` : ''}
     ${c.ex ? lastCard(c, last) : ''}
-    <div class="shead"><span>סט</span><span>משקל</span><span>חזרות</span><span></span></div>
+    ${c.ex ? loadNote(c.ex) : ''}
+    <div class="shead"><span>סט</span><span>${c.ex && loadOf(c.ex) === 'bar' ? 'בכל צד' : c.ex && loadOf(c.ex) === 'db' ? 'משקולת אחת' : 'משקל'}</span><span>חזרות</span><span></span></div>
     ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="${s.rTarget ? 'יעד ' + s.rTarget : 'חזרות'}" aria-label="חזרות"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
       <div class="chips" style="margin-top:6px">${sides.map(o => `<button type="button" class="chip sm4${(s.side || sides[0]) === o ? ' on' : ''}" data-a="wSide" data-v="${j}|${o}">${o}</button>`).join('')}<button type="button" class="chip sm4${s.open ? ' on' : ''}" data-a="wNoteOpen" data-v="${j}">הערה / תת־סט</button></div>
       ${s.open ? `<div class="subbox"><input data-set="${j}|note" value="${esc(s.note)}" placeholder="הערה לסט" class="subin"><div class="lbl">תת־סט: שינוי משקל בתוך הסט</div>${(s.subs.length ? s.subs : [{ w: '', r: '' }]).map((x, k) => `<div class="subg"><input data-sub="${j}|${k}|w" inputmode="decimal" value="${esc(x.w)}" placeholder="ק״ג" aria-label="משקל בתת־סט"><input data-sub="${j}|${k}|r" inputmode="numeric" value="${esc(x.r)}" placeholder="חזרות" aria-label="חזרות בתת־סט"></div>`).join('')}<button type="button" class="chip sm4" data-a="wAddSub" data-v="${j}">${ic('plus')} עוד תת־סט</button></div>` : ''}</div>`).join('')}
@@ -286,6 +295,7 @@ addActions({
   wGroup: change(v => { C().g = v; G.moreMuscles = false; }),
   wMoreMuscles: () => { G.moreMuscles = !G.moreMuscles; render(); },
   wEquip: change(v => { C().eq = v; }),
+  wLoad: v => { const ex = C().ex; S.customEx = (S.customEx || []).map(x => x.n === ex ? { ...x, load: v } : x); profileChanged(); render(); },
   wSide: change(v => { const [j, o] = v.split('|'); C().sets[+j].side = o; }),
   wNoteOpen: change(v => { const s = C().sets[+v]; s.open = !s.open; if (s.open && !s.subs.length) s.subs.push({ w: '', r: '' }); }),
   wAddSub: change(v => { C().sets[+v].subs.push({ w: '', r: '' }); }),

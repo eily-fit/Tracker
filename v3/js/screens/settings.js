@@ -73,6 +73,9 @@ function trainFolder() {
     + sub('כמה פעמים בשבוע')
     + `<div class="lbl">הפס של השבוע במסך האימונים סופר לפי זה.</div>`
     + kinds.map(([k, t]) => row(t, 'פעמים בשבוע', stepper((S.weekPlan || {})[k] || 0, 'stPlan', k))).join('')
+    + sub('חישוב המשקל')
+    + `<div class="lbl">ב"כמה הרמתי": משקולות יד נספרות פעמיים (שתי ידיים), ובמוט נספרים שני הצדדים ועוד המוט.</div>`
+    + row('משקל המוט', 'מוט אולימפי רגיל: 20 ק״ג', stepper(`${S.barKg ?? 20} ק״ג`, 'stBar', 2.5))
     + sub('טיימר מנוחה')
     + row('מתחיל לבד', 'ברגע שמתחילים להקליד משקל או חזרות', toggle(S.autoRest !== false, 'stAutoRest', '', 'מתחיל לבד'))
     + row('מנוחה רגילה', 'אפשר לשנות לכל תרגיל בנפרד, תוך כדי אימון', stepper(`${Math.floor(S.restDef / 60)}:${String(S.restDef % 60).padStart(2, '0')}`, 'stRest', 15))
@@ -322,6 +325,7 @@ addActions({
   stSets: v => { update({ defSets: clamp((S.defSets || 3) + +v, 1, 8) }); render(); },
   stTheme: v => { update({ theme: v }); render(); },
   stWelcome: () => openWelcome(),
+  stBar: v => { update({ barKg: Math.max(0, Math.min(40, (S.barKg ?? 20) + +v)) }); render(); },
   stFavDel: v => { update({ favs: (S.favs || []).filter(f => f.id !== v) }); render(); toast('נמחק'); },
   stMealDel: v => { const m = (S.savedMeals || [])[+v]; if (!m) return; toast(`למחוק את "${m.name}"?`, { action: 'stMealDelYes', label: 'מחק', value: v }); },
   stMealCat: v => { const L = [...(S.savedMeals || [])], m = L[+v]; if (!m) return; const i = MEALS.indexOf(m.cat); L[+v] = { ...m, cat: MEALS[(i + 1) % MEALS.length] }; update({ savedMeals: L }); render(); },

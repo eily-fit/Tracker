@@ -85,8 +85,29 @@ export function nextType() {
 }
 
 /* total weight moved: weight × reps of every set and sub-set */
-export const volumeOf = items => items.reduce((a, it) => a + it.sets.reduce((b, s) =>
-  b + [s, ...(s.subs || [])].reduce((c, x) => c + (+x.w || 0) * (+x.r || 0), 0), 0), 0);
+/* how the typed weight is counted in "how much I lifted":
+   bar  = the weight on each side → both sides + the bar itself (S.barKg, 20 kg unless changed)
+   db   = one dumbbell in each hand → twice, or once when a single hand/leg is marked
+   one  = a single dumbbell held in both hands (goblet squat) → as typed
+   as   = a machine or body weight → as typed */
+export function loadOf(name) {
+  const x = exInfo(name);
+  if (x.load) return x.load;
+  if (/מוט/.test(name)) return 'bar';
+  if (x.e === 'משקולות חופשיות') return /משקולת(?!ות)/.test(name) ? 'one' : 'db';
+  return 'as';
+}
+export const LOADS = [['as', 'מכונה / כמו שהוקלד'], ['db', 'משקולת בכל יד'], ['bar', 'מוט (כל צד)']];
+const oneSide = side => !!side && !/^שתי/.test(side);
+export function realKg(w, side, load) {
+  if (w === '' || w == null || isNaN(+w)) return 0;
+  w = +w;
+  if (load === 'bar') return w * 2 + (S.barKg ?? 20);
+  if (load === 'db') return oneSide(side) ? w : w * 2;
+  return w;
+}
+export const volumeOf = items => items.reduce((a, it) => { const L = loadOf(it.ex); return a + it.sets.reduce((b, s) =>
+  b + [s, ...(s.subs || [])].reduce((c, x) => c + realKg(x.w, s.side, L) * (+x.r || 0), 0), 0); }, 0);
 /* [number, unit] so the number can sit in its own left-to-right span */
 export const volumeParts = kg => kg >= 1000 ? [(kg / 1000).toFixed(1), 'טון'] : [String(Math.round(kg)), 'ק״ג'];
 export const fmtVolume = kg => volumeParts(kg).join(' ');
