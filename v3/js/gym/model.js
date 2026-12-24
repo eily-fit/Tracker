@@ -95,9 +95,14 @@ export function loadOf(name) {
   if (x.load) return x.load;
   if (/מוט/.test(name)) return 'bar';
   if (x.e === 'משקולות חופשיות') return /משקולת(?!ות)/.test(name) ? 'one' : 'db';
+  if (BODY.test(name) && !/תמיכ/.test(name)) return 'bw';   // assisted pull-ups (with support) stay as typed
   return 'as';
 }
-export const LOADS = [['as', 'מכונה / כמו שהוקלד'], ['db', 'משקולת בכל יד'], ['bar', 'מוט (כל צד)']];
+export const LOADS = [['as', 'מכונה / כמו שהוקלד'], ['db', 'משקולת בכל יד'], ['bar', 'מוט (כל צד)'], ['bw', 'משקל גוף + תוספת']];
+/* exercises that lift your own body: what you type is extra weight (a belt, a vest), added to your body weight.
+   Push-ups lift about two thirds of it. Other body-weight moves (plank, sit-ups…) are not counted. */
+const BODY = /(^|\s)(מתח|עליות|מקבילים|דיפס)(\s|$)|שכיבות סמיכה/;
+export const bodyKg = () => { const w = (S.weights || []).slice().sort((a, b) => a.d.localeCompare(b.d)).pop(); return w ? +w.kg : 0; };
 const oneSide = side => !!side && !/^שתי/.test(side);
 export function realKg(w, side, load) {
   if (w === '' || w == null || isNaN(+w)) return 0;
@@ -106,8 +111,12 @@ export function realKg(w, side, load) {
   if (load === 'db') return oneSide(side) ? w : w * 2;
   return w;
 }
+export function realKgOf(w, side, load, name) {
+  if (load === 'bw') { const bw = bodyKg() * (/שכיבות סמיכה/.test(name) ? 0.65 : 1); return bw + (+w || 0); }
+  return realKg(w, side, load);
+}
 export const volumeOf = items => items.reduce((a, it) => { const L = loadOf(it.ex); return a + it.sets.reduce((b, s) =>
-  b + [s, ...(s.subs || [])].reduce((c, x) => c + realKg(x.w, s.side, L) * (+x.r || 0), 0), 0); }, 0);
+  b + [s, ...(s.subs || [])].reduce((c, x) => c + realKgOf(x.w, s.side, L, it.ex) * (+x.r || 0), 0), 0); }, 0);
 /* [number, unit] so the number can sit in its own left-to-right span */
 export const volumeParts = kg => kg >= 1000 ? [(kg / 1000).toFixed(1), 'טון'] : [String(Math.round(kg)), 'ק״ג'];
 export const fmtVolume = kg => volumeParts(kg).join(' ');

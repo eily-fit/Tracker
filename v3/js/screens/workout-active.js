@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage, loadOf, LOADS } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage, loadOf, LOADS, bodyKg } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds, whenRestChanges, letSleep } from '../gym/rest.js';
 
@@ -103,6 +103,7 @@ function loadNote(ex) {
   if (info.e === 'שלי' && !info.load) return `<div class="load-q"><div class="lbl">איך לספור את המשקל בתרגיל הזה?</div><div class="chips">${LOADS.map(([k, t]) => `<button type="button" class="chip sm4" data-a="wLoad" data-v="${k}">${t}</button>`).join('')}</div></div>`;
   if (L === 'bar') return `<div class="lbl load-l">מוט: מקלידים כמה יש בכל צד. בסיכום נספרים שני הצדדים ועוד המוט (${N(S.barKg ?? 20)} ק״ג)</div>`;
   if (L === 'db') return `<div class="lbl load-l">מקלידים משקולת אחת. "שתי ידיים" נספר פעמיים בסיכום</div>`;
+  if (L === 'bw') return `<div class="lbl load-l">משקל גוף: מקלידים רק תוספת (חגורה, אפוד), או משאירים ריק. בסיכום נספר ${bodyKg() ? `גם משקל הגוף שלך (${N(bodyKg())} ק״ג)` : 'גם משקל הגוף, אחרי שקילה ראשונה'}</div>`;
   return '';
 }
 const restPill = () => `<button type="button" class="rpill" data-a="wRest" aria-label="מנוחה. אפשר לגרור" ${pillPos()}>${ic('clock')}<b class="nums" id="restSmall">${fmtTime(rest ? Math.max(rest.left, 0) : S.restDef)}</b></button>`;
@@ -118,7 +119,7 @@ export function activeView() {
     ${info && !hasFigure(c.ex) ? `<div class="lbl" style="margin-top:8px">${esc(info.e)}${info.i ? ' · ' + esc(info.i) : ''}</div>` : ''}
     ${c.ex ? lastCard(c, last) : ''}
     ${c.ex ? loadNote(c.ex) : ''}
-    <div class="shead"><span>סט</span><span>${c.ex && loadOf(c.ex) === 'bar' ? 'בכל צד' : c.ex && loadOf(c.ex) === 'db' ? 'משקולת אחת' : 'משקל'}</span><span>חזרות</span><span></span></div>
+    <div class="shead"><span>סט</span><span>${c.ex && loadOf(c.ex) === 'bar' ? 'בכל צד' : c.ex && loadOf(c.ex) === 'db' ? 'משקולת אחת' : c.ex && loadOf(c.ex) === 'bw' ? 'תוספת' : 'משקל'}</span><span>חזרות</span><span></span></div>
     ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="${s.rTarget ? 'יעד ' + s.rTarget : 'חזרות'}" aria-label="חזרות"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
       <div class="chips" style="margin-top:6px">${sides.map(o => `<button type="button" class="chip sm4${(s.side || sides[0]) === o ? ' on' : ''}" data-a="wSide" data-v="${j}|${o}">${o}</button>`).join('')}<button type="button" class="chip sm4${s.open ? ' on' : ''}" data-a="wNoteOpen" data-v="${j}">הערה / תת־סט</button></div>
       ${s.open ? `<div class="subbox"><input data-set="${j}|note" value="${esc(s.note)}" placeholder="הערה לסט" class="subin"><div class="lbl">תת־סט: שינוי משקל בתוך הסט</div>${(s.subs.length ? s.subs : [{ w: '', r: '' }]).map((x, k) => `<div class="subg"><input data-sub="${j}|${k}|w" inputmode="decimal" value="${esc(x.w)}" placeholder="ק״ג" aria-label="משקל בתת־סט"><input data-sub="${j}|${k}|r" inputmode="numeric" value="${esc(x.r)}" placeholder="חזרות" aria-label="חזרות בתת־סט"></div>`).join('')}<button type="button" class="chip sm4" data-a="wAddSub" data-v="${j}">${ic('plus')} עוד תת־סט</button></div>` : ''}</div>`).join('')}
@@ -161,7 +162,7 @@ const pickList = () => {
   /* the chosen equipment first (free weights: dumbbells and bars), then the rest (body weight) */
   const eqRank = x => !eq || x.e === 'שלי' || x.e === normEquip(eq) ? 0 : 1;
   const U = usage(), L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (!eq || fitsEquip(x, eq)))
-    .map((x, i) => [x, i]).sort((a, b) => eqRank(a[0]) - eqRank(b[0]) || (U[b[0].n] || 0) - (U[a[0].n] || 0) || a[1] - b[1]).map(a => a[0]);
+    .map((x, i) => [x, i]).sort((a, b) => (U[b[0].n] || 0) - (U[a[0].n] || 0) || eqRank(a[0]) - eqRank(b[0]) || a[1] - b[1]).map(a => a[0]);
   return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
 };
 

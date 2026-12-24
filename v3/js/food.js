@@ -65,8 +65,12 @@ export function unitsOf(id) {
 export const isWeight = u => u === 'גרם' || u === 'מ״ל';
 
 /* ---------- search ---------- */
+/* brands written in English in the food list, said in Hebrew ("אוראו" finds OREO) */
+const BRAND = { 'אוראו': 'עוגיות OREO', 'אוריאו': 'עוגיות OREO', 'טוויקס': 'TWIX', 'קינדר': 'KINDER', 'לוטוס': 'LOTUS', 'ציריוס': 'CHEERIOS', 'קלוגס': 'KELLOGGS', 'קורני': 'CORNY', 'קוואקר': 'QUAKER', 'אנשור': 'ENSURE', 'טוסו': 'TUSSO', 'גויה': 'JOYA' };
 export function search(q, limit = 8) {
-  const words = norm(q).split(' ').filter(Boolean);
+  const raw = norm(q).split(' ').filter(Boolean);
+  let words = raw.flatMap(w => (BRAND[w] || w).split(' ')).filter((w, i, a) => a.indexOf(w) === i);
+  if (words.length !== raw.length && !searchWords(words, 1).length) words = raw.map(w => BRAND[w] ? BRAND[w].split(' ').pop() : w);   // "גלידה אוראו": just the brand
   const r = searchWords(words, limit);
   if (r.length && r[0].rank < 3) return r;
   /* plural: "ביצים" → "ביצ", "פיתות" → "פית"; an everyday name found this way comes first */
