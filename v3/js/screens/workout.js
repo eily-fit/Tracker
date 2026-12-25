@@ -5,7 +5,7 @@
    יומן: a card per week → its workouts → one workout (view, edit, delete); "בחר כמה" to delete or move several. */
 import { S, session, profileChanged, putWorkout, dropWorkout } from '../state.js';
 import { $, esc, N, ic, header, headerBack, addActions, toast } from '../ui.js';
-import { STYPES, KINDS, CARDIO, kindsOn, shown, volumeParts, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
+import { STYPES, KINDS, CARDIO, kindsOn, shown, volumeParts, volumeOf, exList, exInfo, isoToday, short, weekOf, setText, historyOf, bestOf, nextType, newId } from '../gym/model.js';
 import { stopRest, letSleep } from '../gym/rest.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { G, activeView, startWorkout, editWorkout, openPicker, whenPicked, pickExercise, feelBlock } from './workout-active.js';
@@ -133,7 +133,7 @@ function workoutView(id) {
   if (w.kind !== 'strength') return `<div class="hd">${back}<div style="flex:1"><small>${N(short(w.date))}</small><strong>${kindName(w.kind)}</strong></div></div>
     <div class="card"><b>${esc(summaryOf(w))}</b></div>
     <button class="btn" type="button" data-a="wDelete" data-v="${w.id}" style="min-height:44px">${ic('trash')} מחק</button>`;
-  return `<div class="hd">${back}<div style="flex:1"><small>${N(short(w.date))}${w.volume ? ' · ' + N(volumeParts(w.volume)[0]) + ' ' + volumeParts(w.volume)[1] : ''}${w.minutes ? ' · ' + N(w.minutes) + ' דקות' : ''}</small><strong>${esc(w.name)}</strong></div></div>
+  return `<div class="hd">${back}<div style="flex:1"><small>${N(short(w.date))}${volNow(w) ? ' · ' + N(volumeParts(volNow(w))[0]) + ' ' + volumeParts(volNow(w))[1] : ''}${w.minutes ? ' · ' + N(w.minutes) + ' דקות' : ''}</small><strong>${esc(w.name)}</strong></div></div>
   ${w.items.map(it => `<div class="card"><div class="t">${esc(it.ex)}<span class="lbl">${esc(exInfo(it.ex).g)}</span></div>${it.sets.map((x, j) => `<div class="it"><div class="tx"><b class="nums">${esc(setText(x))}</b><small>סט ${j + 1}${x.side && !/^שתי/.test(x.side) ? ' · ' + esc(x.side) : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></div></div>`).join('')}${it.note ? `<div class="lbl">${esc(it.note)}</div>` : ''}</div>`).join('')}
   ${feelBlock(w)}
   <button class="btn" type="button" data-a="wEdit" data-v="${w.id}" style="min-height:44px">עריכת האימון</button>
@@ -170,6 +170,10 @@ document.addEventListener('change', e => {
 });
 
 /* ---------- actions ---------- */
+/* a workout's total, counted again with today's rules (two dumbbells, both bar sides + the bar, body weight),
+   so old workouts and new ones are counted the same way */
+const volNow = w => w.items && w.items.length ? Math.round(volumeOf(w.items)) : (w.volume || 0);
+
 addActions({
   gTab: v => { G.tab = v; G.view = 'home'; render(); },
   gView: v => { G.view = v; render(); $('#scr').scrollTop = 0; },
