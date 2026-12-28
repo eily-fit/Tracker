@@ -37,7 +37,7 @@ export function editWorkout(w) {
 
 function finishWorkout() {
   const A = W(), c = A.cur;
-  if (c.ex && c.sets.some(s => +s.r > 0) && A.edit == null) saveExercise(true);
+  if (c.ex && c.sets.some(s => +s.r > 0)) saveExercise(true);     // also an exercise opened again for a change
   const items = A.done.map(it => ({
     ex: it.ex, note: it.note || '',
     sets: it.sets.filter(s => +s.r > 0).map(s => ({ w: s.w, r: s.r, side: s.side, note: s.note, subs: (s.subs || []).filter(x => +x.r > 0) }))
@@ -186,7 +186,15 @@ export function pickExercise(name) {
   session.sheet = null;
   if (G.pick.for === 'plan' && onPick) { onPick(name); render(); return; }
   if (!S.active) startWorkout('אימון חופשי', isoToday(), null, exInfo(name).g);
-  const c = C();
+  let c = C();
+  const typed = c.ex && c.sets.some(s => +s.r > 0 || +s.w > 0);
+  if (typed && c.ex !== name) {
+    if (G.pick.for === 'cur') {            // "change exercise" with sets already typed: the sets stay, only the exercise changes
+      c.ex = name; c.g = exInfo(name).g || c.g;
+      profileChanged(); G.view = 'active'; session.tab = 'workout'; render(); toast('התרגיל הוחלף, הסטים נשארו'); return;
+    }
+    keepCurrent(); c = C();                 // a new exercise: what was typed is saved first, never lost
+  }
   c.ex = name; c.g = exInfo(name).g || c.g; fillFromLast(c);
   W().edit = null;
   profileChanged();
@@ -291,6 +299,7 @@ addActions({
     if (C().ex === v) return;
     const d = A.done.findIndex(x => x.ex === v);
     if (d >= 0) { loadDone(d); return; }
+    if (C().ex && C().sets.some(s => +s.r > 0)) keepCurrent();
     A.cur = newCurrent(exInfo(v).g, C().eq); A.cur.ex = v; fillFromLast(A.cur); A.edit = null;
   }),
   wGroup: change(v => { C().g = v; G.moreMuscles = false; }),
@@ -328,8 +337,18 @@ addActions({
   restSkip: () => { stopRest(); session.sheet = null; render(); }
 });
 
+/* the exercise on screen, saved before another one takes its place (sets with reps only; an empty one is dropped) */
+function keepCurrent() {
+  const A = W(), c = A.cur;
+  if (c.ex && c.sets.some(s => +s.r > 0)) { saveExercise(true); return true; }
+  A.cur = newCurrent(c.g, c.eq); A.edit = null;
+  return false;
+}
 function loadDone(i) {
-  const A = W(), d = A.done[i];
+  const A = W();
+  const ex = A.done[i] && A.done[i].ex;
+  if (A.cur.ex && A.cur.ex !== ex && A.cur.sets.some(s => +s.r > 0)) { keepCurrent(); i = A.done.findIndex(x => x.ex === ex); if (i < 0) return; }
+  const d = A.done[i];
   A.cur = { g: exInfo(d.ex).g || 'חזה', eq: normEquip(exInfo(d.ex).e), ex: d.ex, note: d.note || '', sets: d.sets.map(s => ({ ...s, subs: [...(s.subs || [])], open: !!(s.note || (s.subs || []).length) })) };
   A.edit = i;
 }
