@@ -62,7 +62,8 @@ export function bestOf(ex) {
   return best;
 }
 
-export const sidesFor = g => g === 'רגליים' ? ['שתי רגליים', 'רגל ימין', 'רגל שמאל'] : ['שתי ידיים', 'יד ימין', 'יד שמאל'];
+/* "כל רגל בנפרד" / "כל יד בנפרד": the same set done once with each side, so it counts twice in the total */
+export const sidesFor = g => g === 'רגליים' ? ['שתי רגליים', 'כל רגל בנפרד', 'רגל ימין', 'רגל שמאל'] : ['שתי ידיים', 'כל יד בנפרד', 'יד ימין', 'יד שמאל'];
 export const newSet = prev => ({ w: prev ? prev.w : '', r: '', side: prev ? prev.side : '', note: '', subs: [], open: false });
 export const newCurrent = (g, eq) => ({ g: g || 'חזה', eq: normEquip(eq), ex: '', sets: [newSet()], note: '' });
 
@@ -103,7 +104,8 @@ export const LOADS = [['as', 'מכונה / כמו שהוקלד'], ['db', 'משק
    Push-ups lift about two thirds of it. Other body-weight moves (plank, sit-ups…) are not counted. */
 const BODY = /(^|\s)(מתח|עליות|מקבילים|דיפס)(\s|$)|שכיבות סמיכה/;
 export const bodyKg = () => { const w = (S.weights || []).slice().sort((a, b) => a.d.localeCompare(b.d)).pop(); return w ? +w.kg : 0; };
-const oneSide = side => !!side && !/^שתי/.test(side);
+const oneSide = side => !!side && !/^(שתי|כל )/.test(side);
+const eachSide = side => /^כל /.test(side || '');
 export function realKg(w, side, load) {
   if (w === '' || w == null || isNaN(+w)) return 0;
   w = +w;
@@ -112,8 +114,11 @@ export function realKg(w, side, load) {
   return w;
 }
 export function realKgOf(w, side, load, name) {
-  if (load === 'bw') { const bw = bodyKg() * (/שכיבות סמיכה/.test(name) ? 0.65 : 1); return bw + (+w || 0); }
-  return realKg(w, side, load);
+  let kg;
+  if (load === 'bw') { const bw = bodyKg() * (/שכיבות סמיכה/.test(name) ? 0.65 : 1); kg = bw + (+w || 0); }
+  else kg = realKg(w, side, load);
+  /* each side on its own: done twice (dumbbells in each hand are already counted twice) */
+  return eachSide(side) && load !== 'db' ? kg * 2 : kg;
 }
 export const volumeOf = items => items.reduce((a, it) => { const L = loadOf(it.ex); return a + it.sets.reduce((b, s) =>
   b + [s, ...(s.subs || [])].reduce((c, x) => c + realKgOf(x.w, s.side, L, it.ex) * (+x.r || 0), 0), 0); }, 0);
