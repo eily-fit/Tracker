@@ -15,6 +15,8 @@ export function autoMeal() {
   return h < m.b ? 'בוקר' : h < m.l ? 'צהריים' : h < m.d ? 'ערב' : 'ביניים';
 }
 
+/* a new item goes on top of the list, so its amount can be changed without scrolling down */
+const addTop = (...xs) => add.items.unshift(...xs);
 let draft = null;   // a list closed with ✕ before saving: comes back the next time the screen opens
 export function openAdd(meal, focus = true) {
   setUnitPrefs(S.unitPref); setMyFoods(S.myFoods); setFavs(S.favs);
@@ -100,7 +102,7 @@ async function bcLookup(code) {
   add.bcBusy = '';
   if (p && (p.src === 'mine' || p.complete)) {
     if (p.src !== 'mine') keepProduct(p);
-    add.items.push(productItem(p)); add.step = 'items'; rerender();
+    addTop(productItem(p)); add.step = 'items'; rerender();
     toast(p.src === 'mine' ? 'מהמוצרים ששמרת' : 'נמצא. כדאי לבדוק מול האריזה');
     return;
   }
@@ -340,7 +342,7 @@ async function doParse() {
   /* 1. the whole thing is a saved meal, or it starts with one ("טוסט נקניק, ועוד קפה") */
   const parts = text.split(/[,:\n]/), first = parts[0], saved = savedByName(text) || savedByName(first);
   if (saved) {
-    add.items.push(...cloneSaved(saved));
+    addTop(...cloneSaved(saved));
     if (!add.gname) add.gname = saved.name;
     text = savedByName(text) ? '' : parts.slice(1).join(',');
     if (!text.trim()) { add.text = ''; add.step = 'items'; rerender(); toast(`${saved.name}: הכנסתי את מה ששמרת. אפשר לשנות`); return; }
@@ -353,15 +355,15 @@ async function doParse() {
     got = got.slice(1);
   }
   const missing = got.filter(x => x.unknown);
-  add.items.push(...got.filter(x => !x.unknown));
+  addTop(...got.filter(x => !x.unknown));
   add.text = '';
   if (missing.length && serverOn()) {
     add.step = 'type';
     await busy('מחפש את מה שלא במאגר…', async () => {
       try { takeAI(await call('food', { text: missing.map(x => x.text).join(', ') }), missing.map(x => x.text)); }
-      catch (e) { add.items.push(...missing); throw e; }
+      catch (e) { addTop(...missing); throw e; }
     });
-  } else add.items.push(...missing);
+  } else addTop(...missing);
   if (add) { add.step = 'items'; rerender(); }
 }
 
@@ -373,7 +375,7 @@ async function busy(label, job) {
   finally { if (add) { add.busy = ''; rerender(); } }
 }
 function takeAI(res, asked) {
-  add.items.push(...res.items.map(aiItem));
+  addTop(...res.items.map(aiItem));
   if (asked) {                     // keep what the AI said in the user's own list: next time it comes from there, free
     const my = { ...(S.myFoods || {}) }, keep = (k, x) => { if (k && k.length >= 2) my[k] = { n: x.n, per: x.per.slice(0, 4), g: x.g }; };
     res.items.forEach((x, i) => { keep(foodKey(x.n), x); if (asked.length === res.items.length) keep(foodKey(asked[i]), x); });
@@ -452,8 +454,8 @@ addActions({
   },
   adMeal: v => { add.meal = v; rerender(); },
   adParse: () => doParse(),
-  adPick: v => { add.items.push(makeItem(+v)); add.text = ''; add.step = 'items'; rerender(); },
-  adRecent: v => { const r = S.recent[+v]; add.items.push(makeItem(r.id, r.u, r.q)); add.step = 'items'; rerender(); },
+  adPick: v => { addTop(makeItem(+v)); add.text = ''; add.step = 'items'; rerender(); },
+  adRecent: v => { const r = S.recent[+v]; addTop(makeItem(r.id, r.u, r.q)); add.step = 'items'; rerender(); },
   adScan: () => { add.step = 'scan'; add.camErr = ''; add.bcErr = ''; add.bcBusy = ''; rerender(); setTimeout(beginCam, 60); },
   adBcNum: () => { const c = (document.getElementById('bcNum').value || '').replace(/\D/g, ''); if (!validCode(c)) { add.bcErr = 'ברקוד צריך להיות 8 עד 14 ספרות'; return rerender(); } stopScan(); bcLookup(c); },
   adBcSave: () => {
@@ -462,7 +464,7 @@ addActions({
     if (!(p.per[0] > 0 && p.per[0] <= 900)) return toast('מלא קלוריות ל־100 גרם');
     if (p.per.slice(1).some(v => v != null && !(v >= 0 && v <= 100))) return toast('חלבון, פחמימות ושומן הם בין 0 ל־100 גרם');
     const prod = { code: p.code, n: name, per: p.per.map(v => +v || 0), serving: p.serving > 0 ? p.serving : null };
-    keepProduct(prod); add.items.push(productItem(prod)); add.bc = null; add.step = 'items'; rerender();
+    keepProduct(prod); addTop(productItem(prod)); add.bc = null; add.step = 'items'; rerender();
     toast('נשמר. בפעם הבאה הוא יעלה לבד');
   },
   adFav: v => { const f = (S.favs || []).find(z => z.id === v); if (!f) return; const it = structuredClone(f.item); it.fav = f.id; add.items.unshift(it); add.step = 'items'; rerender(); toast(`נוסף: ${f.name}`); },
@@ -488,7 +490,7 @@ addActions({
   adSaved: v => {
     const m = (S.savedMeals || [])[+v];
     if (!m) return;
-    add.items.push(...cloneSaved(m));
+    addTop(...cloneSaved(m));
     if (!add.gname) add.gname = m.name;
     add.step = 'items'; rerender();
   },
@@ -511,7 +513,7 @@ addActions({
     const id = v === 'ספריי' ? 4446 : 4443, u = v === 'ספריי' ? 'ריסוס ספריי' : v;
     const same = add.items.find(x => x.id === id && x.u === u);
     if (same) same.q += 1;
-    else { const it = makeItem(id); if (unitsOf(id).some(x => x[0] === u)) setUnit(it, u); it.q = 1; add.items.push(it); }
+    else { const it = makeItem(id); if (unitsOf(id).some(x => x[0] === u)) setUnit(it, u); it.q = 1; addTop(it); }
     rerender(); toast(v === 'ספריי' ? 'נוסף ריסוס שמן' : `נוספה ${v} שמן`);
   },
   adUnit: v => { const x = add.items[add.ed]; setUnit(x, v); if (x.id !== 'ai' && !x.old) { update({ unitPref: { ...(S.unitPref || {}), [x.id]: x.u } }); setUnitPrefs(S.unitPref); } rerender(); },

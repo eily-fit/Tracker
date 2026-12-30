@@ -10,6 +10,7 @@ import { rest } from './gym/rest.js';
 import { loginScreen } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { workoutScreen } from './screens/workout.js';
+import { refreshAfterLoad } from './screens/workout-active.js';
 import { progressScreen } from './screens/progress.js';
 import { settingsScreen, bindSettings } from './screens/settings.js';
 import { welcomeScreen, needsWelcome, openWelcome } from './screens/welcome.js';
@@ -89,7 +90,7 @@ onUser(async user => {
   if (session.day && MEALS.reduce((n, m) => n + fixChain(session.day.meals[m]), 0)) dayChanged();   // B-FRESH values fixed
   if ((S.savedMeals || []).reduce((n, m) => n + fixChain(m.items), 0)) update({ savedMeals: S.savedMeals });
   if (needsWelcome()) openWelcome(); else render();
-  session.workoutsReady && session.workoutsReady.then(() => { if (session.tab !== 'home') render(); });
+  session.workoutsReady && session.workoutsReady.then(() => { refreshAfterLoad(); if (session.tab !== 'home') render(); });
   checkForUpdate();
   setTimeout(() => { if (navigator.onLine) offlineCheck(true); }, 4000);   // fill in anything not saved yet
   setTimeout(() => calLinkOnce().then(() => syncPhone(false)).then(r => { if (r) render(); }).catch(() => {}), 2500);

@@ -38,13 +38,17 @@ export const setText = s => [s, ...(s.subs || [])].filter((x, i) => i === 0 || +
 /* "היה חלש" / "היה טוב מאוד": for one exercise, or for the whole workout (an exercise without its own mark takes the workout's) */
 export const feelOf = (w, it) => (it && it.feel) || w.feel || '';
 
+/* one name, however it was typed: spaces, ׳ or ' , " or ״ */
+export const exKey = n => String(n || '').replace(/[׳`']/g, "'").replace(/[״"]/g, '"').replace(/\s+/g, ' ').trim();
 export function historyOf(ex) {
-  return strength().filter(w => w.items.some(it => it.ex === ex && it.sets.length))
+  const k = exKey(ex), same = it => exKey(it.ex) === k;
+  return strength().filter(w => w.items.some(it => same(it) && it.sets.length))
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(w => { const it = w.items.find(x => x.ex === ex); return { date: w.date, sets: it.sets, feel: feelOf(w, it) }; });
+    .map(w => { const it = w.items.find(same); return { date: w.date, sets: it.sets, feel: feelOf(w, it) }; });
 }
-/* "last time" skips a time that was weak, so a bad day never sets the next workout's weights */
-export const lastOf = ex => historyOf(ex).find(h => h.feel !== 'weak') || null;
+/* "last time" skips a time that was weak, so a bad day never sets the next workout's weights;
+   when every time so far was weak, the last one is still shown (never "first time" for an exercise already done) */
+export const lastOf = ex => { const h = historyOf(ex); return h.find(x => x.feel !== 'weak') || h[0] || null; };
 
 /* weak twice in a row: suggest a lighter start (90% of the top weight, rounded to 2.5) */
 export function weakTwice(ex) {
@@ -73,6 +77,8 @@ export function fillFromLast(c) {
   /* one set to start with; more are added with "סט עם אותו משקל" or "הוסף סט" */
   const first = l && l.sets.find(x => +x.r || +x.w);
   const s0 = newSet(); if (first) { s0.w = first.w || ''; s0.side = first.side || ''; }
+  const pref = S.exSide && S.exSide[exKey(c.ex)];
+  if (pref) s0.side = pref;   // the hands/legs choice made last time for this exercise wins
   c.sets = [s0];
   if (!c.sets.length) c.sets = [newSet()];
 }
@@ -129,7 +135,7 @@ export const fmtVolume = kg => volumeParts(kg).join(' ');
 /* how many times each exercise was done in the last 90 days: the ones you do most come first in the lists */
 export function usage() {
   const from = new Date(Date.now() - 90 * 864e5).toLocaleDateString('en-CA'), n = {};
-  for (const w of strength()) if (w.date >= from) for (const it of w.items) if (it.sets && it.sets.some(s => +s.r)) n[it.ex] = (n[it.ex] || 0) + 1;
+  for (const w of strength()) if (w.date >= from) for (const it of w.items) if (it.sets && it.sets.some(s => +s.r)) n[exKey(it.ex)] = (n[exKey(it.ex)] || 0) + 1;
   return n;
 }
 

@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage, loadOf, LOADS, bodyKg } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage, loadOf, LOADS, bodyKg, exKey } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds, whenRestChanges, letSleep } from '../gym/rest.js';
 
@@ -95,6 +95,13 @@ const confetti = () => {
 /* ---------- the screen ---------- */
 /* the rest clock can be dragged anywhere on the screen; where you leave it, it stays */
 const pillPos = () => { const p = S.restPos; return p ? `style="inset-inline-start:auto;left:${(p.x * 100).toFixed(1)}%;bottom:${Math.round(p.b)}px;transform:translateX(-50%)"` : ''; };
+/* the workouts arrive a moment after opening: an exercise picked before that gets its "last time" now */
+export function refreshAfterLoad() {
+  const A = S.active; if (!A || !A.cur || !A.cur.ex) return false;
+  const typed = A.cur.sets.some(s => +s.r > 0 || +s.w > 0);
+  if (!typed && lastOf(A.cur.ex)) { fillFromLast(A.cur); profileChanged(); }
+  return true;
+}
 /* the rest clock appears when a rest starts and disappears when it ends */
 whenRestChanges(() => { const slot = document.getElementById('restSlot'); if (slot) slot.innerHTML = rest ? restPill() : ''; });
 /* how the weight of this exercise is counted, in one line; an exercise of his own asks once */
@@ -162,7 +169,7 @@ const pickList = () => {
   /* the chosen equipment first (free weights: dumbbells and bars), then the rest (body weight) */
   const eqRank = x => !eq || x.e === 'שלי' || x.e === normEquip(eq) ? 0 : 1;
   const U = usage(), L = exList().filter(x => t ? x.n.includes(t) : x.g === g && (!eq || fitsEquip(x, eq)))
-    .map((x, i) => [x, i]).sort((a, b) => (U[b[0].n] || 0) - (U[a[0].n] || 0) || eqRank(a[0]) - eqRank(b[0]) || a[1] - b[1]).map(a => a[0]);
+    .map((x, i) => [x, i]).sort((a, b) => (U[exKey(b[0].n)] || 0) - (U[exKey(a[0].n)] || 0) || eqRank(a[0]) - eqRank(b[0]) || a[1] - b[1]).map(a => a[0]);
   return L.map(x => `<button type="button" data-a="pickEx" data-v="${esc(x.n)}"><span>${esc(x.n)}<small>${esc(x.g)} · ${esc(x.e)}</small></span><span style="color:var(--vi)">${ic('plus')}</span></button>`).join('') || '<div class="lbl">לא נמצא. אפשר להוסיף תרגיל משלך למטה.</div>';
 };
 
@@ -226,9 +233,9 @@ export function feelBlock(w) {
 const fmtR = r => (Math.round(+r * 2) / 2).toString();
 function lastCard(c, last) {
   if (!last) return `<div class="lc"><div class="lc-h"><b>פעם ראשונה בתרגיל הזה</b></div><div class="lbl">אחרי האימון הזה תופיע כאן הפעם הקודמת, והמלצה לפעם הבאה.</div></div>`;
-  const sug = suggestFor(c.ex), hist = historyOf(c.ex), skipped = hist[0] && hist[0].date !== last.date;
-  return `<div class="lc"><div class="lc-h"><b>פעם קודמת</b><small class="nums">${short(last.date)}</small>${skipped ? '<small class="lc-w">(הפעם החלשה לא נספרת)</small>' : ''}</div>
-    <div class="lc-sets">${last.sets.filter(x => +x.r || +x.w).map((x, j) => `<span><small>סט ${j + 1}</small><b class="nums">${fmtR(x.r || 0)}</b><em>חזרות</em><em class="lc-kg">${x.w ? N(x.w) + ' ק״ג' : 'משקל גוף'}</em></span>`).join('')}</div>
+  const sug = suggestFor(c.ex), hist = historyOf(c.ex), skipped = hist[0] && hist[0].date !== last.date, onlyWeak = last.feel === 'weak';
+  return `<div class="lc"><div class="lc-h"><b>פעם קודמת</b><small class="nums">${short(last.date)}</small>${skipped ? '<small class="lc-w">(הפעם החלשה לא נספרת)</small>' : onlyWeak ? '<small class="lc-w">(סומנה כחלשה)</small>' : ''}</div>
+    <div class="lc-sets">${last.sets.filter(x => +x.r || +x.w).map((x, j) => `<span><small>סט ${j + 1}</small><b class="nums">${fmtR(x.r || 0)}</b><em>חזרות</em><em class="lc-kg">${x.w ? N(x.w) + ' ק״ג' : 'משקל גוף'}</em>${(x.subs || []).filter(y => +y.r).map(y => `<em class="lc-sub">ואז ${N(fmtR(y.r))} × ${y.w ? N(y.w) + ' ק״ג' : 'גוף'}</em>`).join('')}</span>`).join('')}</div>
     ${sug ? `<div class="lc-s ${sug.tone}"><div><small>היום כדאי</small><b>${sug.w ? `${N(sug.w)} ק״ג <span style="color:var(--mute);font-weight:400">·</span> ` : ''}${N(sug.r)} חזרות</b><p>${esc(sug.why)}</p></div><button type="button" class="chip on" data-a="wUseSug">מלא</button></div>` : ''}</div>`;
 }
 
@@ -306,7 +313,10 @@ addActions({
   wMoreMuscles: () => { G.moreMuscles = !G.moreMuscles; render(); },
   wEquip: change(v => { C().eq = v; }),
   wLoad: v => { const ex = C().ex; S.customEx = (S.customEx || []).map(x => x.n === ex ? { ...x, load: v } : x); profileChanged(); render(); },
-  wSide: change(v => { const [j, o] = v.split('|'); C().sets[+j].side = o; }),
+  /* the choice is kept for this exercise: the next sets now, and the next time it is done */
+  wSide: change(v => { const [j, o] = v.split('|'), c = C(), was = c.sets[+j].side || '';
+    c.sets.forEach((x, i) => { if (i === +j || (i > +j && (x.side || '') === was)) x.side = o; });
+    if (c.ex) S.exSide = { ...(S.exSide || {}), [exKey(c.ex)]: o }; }),
   wNoteOpen: change(v => { const s = C().sets[+v]; s.open = !s.open; if (s.open && !s.subs.length) s.subs.push({ w: '', r: '' }); }),
   wAddSub: change(v => { C().sets[+v].subs.push({ w: '', r: '' }); }),
   wDelSet: change(v => { const a = C().sets; if (a.length > 1) a.splice(+v, 1); }),

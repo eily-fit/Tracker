@@ -65,14 +65,12 @@ export const todayIso = () => isoOf(new Date(Date.now() - (S.dayStart || 0) * 36
    once the cloud data arrives, the newer local changes win and are saved. */
 const SNAP = 'fp3snap';
 let snapTimer = null, preview = null;
-function writeSnap() {
-  clearTimeout(snapTimer);
-  snapTimer = setTimeout(() => {
-    const id = uid || (preview && preview.uid);
-    if (!id || !session.user) return;
-    try { localStorage.setItem(SNAP, JSON.stringify({ uid: id, email: session.user.email || '', at: Date.now(), S, day: session.day && session.day.iso === todayIso() ? session.day : null })); } catch (_) {}
-  }, 400);
+function writeSnapNow() {
+  const id = uid || (preview && preview.uid);
+  if (!id || !session.user) return;
+  try { localStorage.setItem(SNAP, JSON.stringify({ uid: id, email: session.user.email || '', at: Date.now(), S, day: session.day && session.day.iso === todayIso() ? session.day : null })); } catch (_) {}
 }
+function writeSnap() { clearTimeout(snapTimer); snapTimer = setTimeout(writeSnapNow, 400); }
 export function readSnap() {
   try { const x = JSON.parse(localStorage.getItem(SNAP) || 'null'); return x && x.uid && x.S && Date.now() - x.at < 45 * 864e5 ? x : null; } catch (_) { return null; }
 }
@@ -101,6 +99,10 @@ export async function startUser(user) {
   catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); profileUnread = isOffline(e); }
   Object.assign(S, structuredClone(DEFAULTS), saved || {});
   if (pv && pv.profile) { Object.assign(S, pv.profile); queue('profile'); }     // changed while opening: the newer one wins
+  else {
+    const snap = readSnap();
+    if (snap && snap.uid === uid && (snap.S.savedAt || 0) > ((saved && saved.savedAt) || 0)) { Object.assign(S, structuredClone(snap.S)); queue('profile'); }
+  }
   const fresh = S.trash.filter(x => Date.now() - x.at < TRASH_DAYS * 864e5);
   if (fresh.length !== S.trash.length) { S.trash = fresh; queue('profile'); }
   if (!saved && session.sync !== 'denied' && !profileUnread) { S.createdAt = new Date().toISOString(); queue('profile'); }
@@ -145,7 +147,11 @@ export async function openDay(iso) {
   let saved = null;
   try { saved = await loadDay(uid, iso); unread.delete(iso); }
   catch (e) { setSync(isPermissionError(e) ? 'denied' : 'offline'); if (isOffline(e)) unread.add(iso); }
-  session.day = { iso, meals: Object.assign(emptyMeals(), saved && saved.meals) };
+  session.day = { iso, meals: Object.assign(emptyMeals(), saved && saved.meals), at: (saved && saved.at) || 0 };
+  const snap = readSnap();
+  if (snap && snap.uid === uid && snap.day && snap.day.iso === iso && (snap.day.at || 0) > session.day.at && !unread.has(iso)) {
+    session.day.meals = Object.assign(emptyMeals(), structuredClone(snap.day.meals)); session.day.at = snap.day.at; queue('day:' + iso);
+  }
   if (MEALS.reduce((n, m) => n + fixChain(session.day.meals[m]), 0) && !unread.has(iso)) queue('day:' + iso);
 }
 
@@ -195,15 +201,26 @@ export const profileChanged = () => queue('profile');
 
 /* ---------- saving: grouped, about a second after the last change ---------- */
 const pending = {};   // what -> { timer, run }
+/* the app leaving the screen (home button, switching apps, locking): send everything waiting right now,
+   and keep the phone copy up to date, because the phone may stop the app at any moment after this */
+function flushAll() {
+  for (const k of Object.keys(pending)) { try { pending[k].run(); } catch (_) {} }
+  clearTimeout(snapTimer); writeSnapNow();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAll(); });
+window.addEventListener('pagehide', flushAll);
+
 function queue(what, saveFn) {
   if (!uid) {
     if (!preview) return;
-    if (what === 'profile') preview.profile = structuredClone(S);
-    else if (what.startsWith('day:') && !saveFn) preview.days[what.slice(4)] = structuredClone(session.day.meals);
+    if (what === 'profile') { S.savedAt = Date.now(); preview.profile = structuredClone(S); }
+    else if (what.startsWith('day:') && !saveFn) { session.day.at = Date.now(); preview.days[what.slice(4)] = structuredClone(session.day.meals); }
     else if (saveFn) preview.later.push([what, saveFn]);
     writeSnap();
     return;
   }
+  if (what === 'profile') S.savedAt = Date.now();             // which copy is newer: the phone's or the cloud's
+  else if (what.startsWith('day:') && !saveFn && session.day) session.day.at = Date.now();
   writeSnap();
   clearTimeout(pending[what]?.timer);
   setSync('saving');
@@ -211,7 +228,7 @@ function queue(what, saveFn) {
   /* the data is copied now, so switching days before the save never loses a change */
   if (!saveFn) {
     const iso = what.startsWith('day:') ? what.slice(4) : null;
-    const data = iso ? { meals: structuredClone(session.day.meals) } : structuredClone(S);
+    const data = iso ? { meals: structuredClone(session.day.meals), at: session.day.at || Date.now() } : structuredClone(S);
     saveFn = iso ? (u => unread.has(iso) ? joinDay(u, iso, data) : saveDay(u, iso, data)) : (u => profileUnread ? Promise.reject(OFF()) : saveProfile(u, data));
   }
   const run = async () => {
