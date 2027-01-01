@@ -68,6 +68,16 @@ export function bestOf(ex) {
 
 /* "כל רגל בנפרד" / "כל יד בנפרד": the same set done once with each side, so it counts twice in the total */
 export const sidesFor = g => g === 'רגליים' ? ['שתי רגליים', 'כל רגל בנפרד', 'רגל ימין', 'רגל שמאל'] : ['שתי ידיים', 'כל יד בנפרד', 'יד ימין', 'יד שמאל'];
+/* which choices make sense for this exercise:
+   bar / pull-ups and dips: none (both hands always);
+   two dumbbells: both, right or left (a dumbbell in each hand already counts twice, so no "each side");
+   machines and the rest: both, each side on its own (counted twice), right, left */
+export function sidesOf(g, load) {
+  const all = sidesFor(g);
+  if (load === 'bar' || load === 'bw') return [];
+  if (load === 'db') return all.filter(x => !/^כל /.test(x));
+  return all;
+}
 export const newSet = prev => ({ w: prev ? prev.w : '', r: '', side: prev ? prev.side : '', note: '', subs: [], open: false });
 export const newCurrent = (g, eq) => ({ g: g || 'חזה', eq: normEquip(eq), ex: '', sets: [newSet()], note: '' });
 
@@ -124,7 +134,7 @@ export function realKgOf(w, side, load, name) {
   if (load === 'bw') { const bw = bodyKg() * (/שכיבות סמיכה/.test(name) ? 0.65 : 1); kg = bw + (+w || 0); }
   else kg = realKg(w, side, load);
   /* each side on its own: done twice (dumbbells in each hand are already counted twice) */
-  return eachSide(side) && load !== 'db' ? kg * 2 : kg;
+  return eachSide(side) && (load === 'as' || load === 'one') ? kg * 2 : kg;   // only where that choice is offered
 }
 export const volumeOf = items => items.reduce((a, it) => { const L = loadOf(it.ex); return a + it.sets.reduce((b, s) =>
   b + [s, ...(s.subs || [])].reduce((c, x) => c + realKgOf(x.w, s.side, L, it.ex) * (+x.r || 0), 0), 0); }, 0);

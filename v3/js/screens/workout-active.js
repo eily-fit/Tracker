@@ -2,7 +2,7 @@
    the exercise picker, the rest sheet and the summary at the end. */
 import { S, session, profileChanged, putWorkout } from '../state.js';
 import { $, esc, N, ic, addActions, toast } from '../ui.js';
-import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage, loadOf, LOADS, bodyKg, exKey } from '../gym/model.js';
+import { GROUPS, EQUIP, MUSCLES_OF, normEquip, fitsEquip, volumeOf, volumeParts, exList, exInfo, isoToday, short, setText, lastOf, bestOf, score, sidesFor, sidesOf, newSet, newCurrent, fillFromLast, newId, fmtTime, weakTwice, suggestFor, historyOf, usage, loadOf, LOADS, bodyKg, exKey } from '../gym/model.js';
 import { hasFigure, openFigure } from '../gym/figures.js';
 import { rest, restFor, startRest, stopRest, adjustRest, wakeSound, whenRestEnds, whenRestChanges, letSleep } from '../gym/rest.js';
 
@@ -116,7 +116,7 @@ function loadNote(ex) {
 const restPill = () => `<button type="button" class="rpill" data-a="wRest" aria-label="מנוחה. אפשר לגרור" ${pillPos()}>${ic('clock')}<b class="nums" id="restSmall">${fmtTime(rest ? Math.max(rest.left, 0) : S.restDef)}</b></button>`;
 
 export function activeView() {
-  const A = W(), c = A.cur, info = c.ex ? exInfo(c.ex) : null, last = c.ex ? lastOf(c.ex) : null, sides = sidesFor(c.g);
+  const A = W(), c = A.cur, info = c.ex ? exInfo(c.ex) : null, last = c.ex ? lastOf(c.ex) : null, sides = sidesOf(c.g, c.ex ? loadOf(c.ex) : 'as');
   const plan = A.plan && S.plans[A.plan];
   return `<div class="hd"><button class="ib" type="button" data-a="gView" data-v="home" aria-label="חזרה">${ic('back')}</button><div style="flex:1"><small>${N(short(A.date))} · ${A.id ? 'עריכת אימון' : 'אימון פעיל'}</small><input id="wName" class="tin" value="${esc(A.name)}" aria-label="שם האימון"></div><span id="restSlot">${rest ? restPill() : ''}</span></div>
   ${plan ? `<div class="card"><div class="lbl">האימון הקבוע: ${esc(A.plan)}</div><div class="chips" style="margin-top:6px">${plan.items.map((x, j) => { const done = A.done.some(d => d.ex === x); return `<button type="button" class="chip${c.ex === x ? ' on' : ''}${done ? ' dn3' : ''}" data-a="wLoadEx" data-v="${esc(x)}">${done ? ic('check') : ''}${N((j + 1) + '.')} ${esc(x)}</button>`; }).join('')}</div></div>` : ''}
@@ -128,7 +128,7 @@ export function activeView() {
     ${c.ex ? loadNote(c.ex) : ''}
     <div class="shead"><span>סט</span><span>${c.ex && loadOf(c.ex) === 'bar' ? 'בכל צד' : c.ex && loadOf(c.ex) === 'db' ? 'משקולת אחת' : c.ex && loadOf(c.ex) === 'bw' ? 'תוספת' : 'משקל'}</span><span>חזרות</span><span></span></div>
     ${c.sets.map((s, j) => `<div class="setc"><div class="setg"><span class="n">${j + 1}</span><input data-set="${j}|w" inputmode="decimal" value="${esc(s.w)}" placeholder="ק״ג" aria-label="משקל"><input data-set="${j}|r" inputmode="numeric" value="${esc(s.r)}" placeholder="${s.rTarget ? 'יעד ' + s.rTarget : 'חזרות'}" aria-label="חזרות"><button type="button" class="ib sm3" data-a="wDelSet" data-v="${j}" aria-label="מחק סט">${ic('x')}</button></div>
-      <div class="chips" style="margin-top:6px">${sides.map(o => `<button type="button" class="chip sm4${(s.side || sides[0]) === o ? ' on' : ''}" data-a="wSide" data-v="${j}|${o}">${o}</button>`).join('')}<button type="button" class="chip sm4${s.open ? ' on' : ''}" data-a="wNoteOpen" data-v="${j}">הערה / תת־סט</button></div>
+      <div class="chips" style="margin-top:6px">${sides.map(o => `<button type="button" class="chip sm4${(sides.includes(s.side) ? s.side : sides[0]) === o ? ' on' : ''}" data-a="wSide" data-v="${j}|${o}">${o}</button>`).join('')}<button type="button" class="chip sm4${s.open ? ' on' : ''}" data-a="wNoteOpen" data-v="${j}">הערה / תת־סט</button></div>
       ${s.open ? `<div class="subbox"><input data-set="${j}|note" value="${esc(s.note)}" placeholder="הערה לסט" class="subin"><div class="lbl">תת־סט: שינוי משקל בתוך הסט</div>${(s.subs.length ? s.subs : [{ w: '', r: '' }]).map((x, k) => `<div class="subg"><input data-sub="${j}|${k}|w" inputmode="decimal" value="${esc(x.w)}" placeholder="ק״ג" aria-label="משקל בתת־סט"><input data-sub="${j}|${k}|r" inputmode="numeric" value="${esc(x.r)}" placeholder="חזרות" aria-label="חזרות בתת־סט"></div>`).join('')}<button type="button" class="chip sm4" data-a="wAddSub" data-v="${j}">${ic('plus')} עוד תת־סט</button></div>` : ''}</div>`).join('')}
     <div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-a="wAddSet" style="min-height:44px">${ic('plus')} הוסף סט</button><button type="button" class="btn" data-a="wAddSame" style="min-height:44px">${ic('plus')} סט עם אותו משקל</button></div>
     <label class="fl" style="margin-top:8px"><span class="lbl">הערה לתרגיל</span><input id="wExNote" value="${esc(c.note)}" placeholder="לא חובה"></label>
